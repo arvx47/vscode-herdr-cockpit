@@ -49,6 +49,10 @@ assert.ok(insideFolders('/code/repo/..scratch', ['/code/repo']), 'a subfolder wh
 assert.ok(!insideFolders('/code/other', ['/code/repo']), 'a sibling is outside');
 assert.ok(!insideFolders('/code/repo-2', ['/code/repo']), 'a sibling with the same prefix is not inside');
 assert.ok(!insideFolders('/code', ['/code/repo']), 'a parent is not inside');
+assert.ok(!insideFolders('/home/me/code/repo', ['/home/me'], '/home/me'), 'nothing is inside the home folder');
+assert.ok(!insideFolders('/home/me/code/repo', ['/'], '/home/me'), 'nothing is inside a folder above home');
+assert.ok(insideFolders('/home/me/code/repo/src', ['/home/me', '/home/me/code/repo'], '/home/me'), 'a real folder next to home still counts');
+assert.ok(insideFolders('/home/me/code/repo/src', ['/home/me/code/repo'], '/home/me'), 'a folder inside home still counts');
 console.log('✓ spaces in a subfolder of this window');
 
 console.log('\nplacement tests passed');

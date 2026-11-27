@@ -4,12 +4,14 @@
 import * as vscode from 'vscode';
 import { EXTENSION_NAME, MESSAGE_PREFIX } from '../util/brand';
 import * as fs from 'fs';
+import * as os from 'os';
 import type { Backend } from '../drivers/backend';
 import { errorText } from '../util/errors';
 import { attachOrder, findPane, Model, Pane, Space } from '../state/model';
 import { decidePlacement, followsInto, insideFolders, Placement, WindowMode } from './placement';
 import { isMounted, mountSpace, PREFIX } from './folders';
-import { LINK_VERSION, normPath, spacesWorkspaceFile, WindowRecord, windowOfPid, windowWithSpace, writePendingLink } from './hubFiles';
+import { LINK_VERSION, normPath, spacesWorkspaceFile, WindowRecord, windowOfPid, windowWithPane, windowWithSpace, writePendingLink } from './hubFiles';
+import { paneName } from '../sidebar/viewState';
 import { isWelcomeTab } from '../terminal/tabRestore';
 import type { AttachTerminals } from '../terminal/terminals';
 
@@ -119,12 +121,13 @@ export class WindowFlow {
    * The space's folder is a subfolder of one of this window's: it belongs here from the first time the window
    * opens, without tabs or memory of it (a shell that `cd`'d into `repo/src` moves its space's folder there).
    * Not linked worktrees: they live in their own folder (~/.herdr/worktrees) and get a window of their own.
+   * Not inside home or a folder above it: a space mounted at `~` would hold every other space.
    */
   private isInsideFolder(space: Space): boolean {
     if (!space.cwd || space.worktree?.is_linked_worktree) {
       return false;
     }
-    return insideFolders(normPath(space.cwd), this.myFolders());
+    return insideFolders(normPath(space.cwd), this.myFolders(), normPath(os.homedir()));
   }
 
   private otherWindow(space: Space) {
@@ -480,12 +483,59 @@ export class WindowFlow {
     return true;
   }
 
-  /** Open a pane's tab, switching to (or placing) its space first when this window doesn't have it. */
+  /**
+   * Open a pane's tab, switching to (or placing) its space first when this window doesn't have it. A pane another
+   * window has a tab for isn't opened here: it asks, then goes to that window.
+   */
   async attachPane(space: Space, pane: Pane, startingAs?: string) {
+    if (!this.deps.terms.has(pane.id)) {
+      const win = this.windowWithPane(pane);
+      if (win) {
+        return this.askGoToPane(win, space, pane);
+      }
+    }
     if (!this.deps.terms.has(pane.id) && space.cwd && !(await this.switchTo(space, { autoAttach: false, pane }))) {
       return;
     }
     this.showPane(pane, startingAs);
+  }
+
+  /** Another window of this editor with a tab for the pane (only a Herdr server's panes can be in two windows). */
+  private windowWithPane(pane: Pane): WindowRecord | undefined {
+    if (!this.deps.backend.capabilities.server) {
+      return undefined;
+    }
+    try {
+      return windowWithPane(pane.id, { scheme: vscode.env.uriScheme, pid: process.pid, socket: this.deps.socketPath() });
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+   * The pane is open in another window: say so, and on Go to Window hand it to that window (its tab comes forward
+   * there) and bring the window forward. Opening it here too would make the two windows take it from each other.
+   */
+  private async askGoToPane(win: WindowRecord, space: Space, pane: Pane) {
+    const name = paneName(space.tabs.find((t) => t.id === pane.tabId), pane);
+    const pick = await vscode.window.showInformationMessage(
+      `"${name}" is open in another window.`,
+      {
+        modal: true,
+        detail: 'A pane can only be used in one window at a time: two windows showing it keep taking it from each other, which makes typing and selecting text stall.',
+      },
+      'Go to Window',
+    );
+    if (pick !== 'Go to Window') {
+      return;
+    }
+    this.handOver(space, pane, folderFor(win, space));
+    if (!win.focus) {
+      void vscode.window.showInformationMessage(`${MESSAGE_PREFIX}: "${name}" is open in an untitled workspace. Switch to it from the Window menu.`);
+      return;
+    }
+    // The editor brings forward the window that already has this folder or workspace.
+    await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(win.focus), { forceNewWindow: true });
   }
 
   /** Open (or focus) the pane's tab in this window, its space already placed here. */

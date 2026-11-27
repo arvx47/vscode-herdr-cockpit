@@ -52,15 +52,24 @@ export type PlaceDecision = 'here' | 'add' | 'stay' | 'window' | 'askHub' | 'ask
 /**
  * `p` is inside one of `folders` (a subfolder; the folder itself doesn't count). Plain paths, no file system:
  * this runs for every space on every redraw. A space's folder is its first pane's current one, so a shell that
- * `cd`s into `repo/src` still belongs to a window on `repo`.
+ * `cd`s into `repo/src` still belongs to a window on `repo`. A folder that is `home` or one above it (`/`) doesn't
+ * count: every other space's folder is inside it, so a space mounted at `~` would pull them all into this window.
  */
-export function insideFolders(p: string, folders: readonly string[]): boolean {
+export function insideFolders(p: string, folders: readonly string[], home?: string): boolean {
   return folders.some((f) => {
-    const rel = path.relative(f, p);
-    // Outside: "..", or "../…" (not a folder named "..scratch").
-    const outside = rel === '..' || rel.startsWith('..' + path.sep);
-    return rel !== '' && !outside && !path.isAbsolute(rel);
+    if (home && contains(f, home)) {
+      return false;
+    }
+    return contains(f, p) && path.relative(f, p) !== '';
   });
+}
+
+/** `p` is `folder` or inside it. */
+function contains(folder: string, p: string): boolean {
+  const rel = path.relative(folder, p);
+  // Outside: "..", or "../…" (not a folder named "..scratch").
+  const outside = rel === '..' || rel.startsWith('..' + path.sep);
+  return !outside && !path.isAbsolute(rel);
 }
 
 export function decidePlacement(f: PlaceFacts): PlaceDecision {

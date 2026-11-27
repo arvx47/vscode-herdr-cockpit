@@ -1592,6 +1592,9 @@ export function activate(ctx: vscode.ExtensionContext) {
     vscode.window.tabGroups.onDidChangeTabs(activeChanged),
     vscode.window.tabGroups.onDidChangeTabGroups(activeChanged),
     vscode.window.onDidOpenTerminal(() => setTimeout(terminalContext, 200)), // adopted a moment after it opens
+    // The other windows learn which panes have a tab here (windowWithPane()): record it when tabs open or close.
+    vscode.window.onDidOpenTerminal(() => setTimeout(() => scheduleHubStatus(), 200)),
+    vscode.window.onDidCloseTerminal(() => scheduleHubStatus()),
     vscode.commands.registerCommand('herdr.terminal.find', tabAction('find')),
     vscode.commands.registerCommand('herdr.terminal.findNext', tabAction('find-next')),
     vscode.commands.registerCommand('herdr.terminal.findPrevious', tabAction('find-previous')),
@@ -1658,6 +1661,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     model: () => model,
     conn: () => sync.conn,
     tabs: () => ({ space: terms.spaces()[0], count: terms.count() }),
+    panes: () => terms.panes().map((p) => p.paneId).filter((id) => terms.has(id)),
   });
   scheduleHubStatus = () => files.schedule();
   ctx.subscriptions.push(files);
