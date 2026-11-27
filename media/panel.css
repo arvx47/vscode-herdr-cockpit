@@ -288,8 +288,10 @@ button.stat:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
   background: var(--c);
 }
 .shell .avatar { color: var(--muted); --tile-bg: color-mix(in srgb, var(--fg) 7%, transparent); --tile-border: var(--card-border); }
-.st-working .avatar::after, .sh-live .avatar::after { animation: pulse 1s ease-out infinite; animation-delay: inherit; }
-.st-blocked .avatar::after { animation: pulse 1s ease-out infinite; animation-delay: inherit; }
+.st-working .avatar::after, .sh-live .avatar::after { animation: pulse 1.6s ease-in-out infinite; animation-delay: inherit; }
+.st-blocked .avatar::after { animation: pulse 1.6s ease-in-out infinite; animation-delay: inherit; }
+/* Spaces of other windows (or of none): their color says enough, the pulse is for this window's agents. */
+.space.not-here .avatar::after { animation: none; }
 .sh-prompt .avatar::after, .sh-unknown .avatar::after { opacity: .55; }
 
 .main { min-width: 0; }
@@ -506,9 +508,11 @@ button.stat:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
 /* Agent logos are inline SVG strings (media/agent-icons.js): the wrapper takes no space of its own. */
 .logo-svg { display: contents; }
 
+/* A fade, not a growing shadow: the GPU runs an opacity animation on its own, while a shadow made the whole view
+   repaint about 60 times a second for as long as an agent worked (user report: typing and selecting got slow). */
 @keyframes pulse {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 70%, transparent); }
-  80%, 100% { box-shadow: 0 0 0 5px transparent; }
+  0%, 100% { opacity: 1; }
+  50% { opacity: .35; }
 }
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

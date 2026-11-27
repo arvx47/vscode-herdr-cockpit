@@ -489,9 +489,14 @@ export class WindowFlow {
    */
   async attachPane(space: Space, pane: Pane, startingAs?: string) {
     if (!this.deps.terms.has(pane.id)) {
+      // Its tab is in another window, or its space is (the sidebar's Other windows): ask, then go there.
       const win = this.windowWithPane(pane);
       if (win) {
-        return this.askGoToPane(win, space, pane);
+        return this.askGoToPane(win, space, pane, 'tab');
+      }
+      const spaceWin = this.isOpenHere(space) ? undefined : this.otherWindow(space);
+      if (spaceWin) {
+        return this.askGoToPane(spaceWin, space, pane, 'space');
       }
     }
     if (!this.deps.terms.has(pane.id) && space.cwd && !(await this.switchTo(space, { autoAttach: false, pane }))) {
@@ -513,13 +518,17 @@ export class WindowFlow {
   }
 
   /**
-   * The pane is open in another window: say so, and on Go to Window hand it to that window (its tab comes forward
-   * there) and bring the window forward. Opening it here too would make the two windows take it from each other.
+   * The pane (`tab`) or its space (`space`) is open in another window: say so, and on Go to Window hand the pane to
+   * that window (its tab opens or comes forward there) and bring the window forward. Opening it here too would make the two windows take it from each other.
    */
-  private async askGoToPane(win: WindowRecord, space: Space, pane: Pane) {
+  private async askGoToPane(win: WindowRecord, space: Space, pane: Pane, has: 'tab' | 'space') {
     const name = paneName(space.tabs.find((t) => t.id === pane.tabId), pane);
+    let message = `"${name}" is open in another window.`;
+    if (has === 'space') {
+      message = `"${name}" belongs to "${space.label}", which is open in another window.`;
+    }
     const pick = await vscode.window.showInformationMessage(
-      `"${name}" is open in another window.`,
+      message,
       {
         modal: true,
         detail: 'A pane can only be used in one window at a time: two windows showing it keep taking it from each other, which makes typing and selecting text stall.',

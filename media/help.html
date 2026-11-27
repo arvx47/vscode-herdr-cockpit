@@ -286,7 +286,7 @@
   </div>
   <dl>
     <dt>Logo</dt><dd>Which agent it is (Claude, Codex, Kiro, Cursor, Copilot, Gemini and more). Agents without a known logo show their first letter.</dd>
-    <dt>Ring, corner dot and pill</dt><dd>The status, in the colors below. The dot pulses while an agent is working or blocked.</dd>
+    <dt>Ring, corner dot and pill</dt><dd>The status, in the colors below. The dot fades in and out while an agent of this window is working or blocked; in spaces of other windows it stays still.</dd>
     <dt>Grey name after the name</dt><dd>Which agent it is, when the row shows its session's title instead (<b>Rate limiting</b> · <b>Codex (work)</b>): the agent's name in your agent list, so you can tell accounts apart.</dd>
     <dt>Time in the pill</dt><dd>How long the agent has been in this status, counted from when VS Code noticed the change (it restarts when the window reloads).</dd>
     <dt>Second line</dt><dd>Your last message to the agent, so the row says what the session is about (Claude Code only, read from its session file on this computer; open the row to read all of it). Other agents, and a session that can't be found, have no second line. With <code>herdr.agentDescription</code> set to <code>screen</code>: the task title the agent set; without one, the gist of its latest reply (such as Claude's "recap"). With <code>summary</code>: a short summary

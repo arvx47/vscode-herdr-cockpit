@@ -310,6 +310,10 @@ function SpaceCard({ sp, ui, update, showShells, worktrees, reorder, spacesReord
   if (sp.focused) {
     cls += ' herdr-focused';
   }
+  // Another window's or no window's: its status dots stay still (panel.css), only this window's pulse.
+  if (!sp.here) {
+    cls += ' not-here';
+  }
   let chev = 'chev';
   if (!open) {
     chev += ' closed';
