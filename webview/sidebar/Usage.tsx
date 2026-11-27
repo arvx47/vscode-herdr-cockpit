@@ -30,7 +30,7 @@ function Meter({ w }: { w: UsageView['windows'][number] }) {
     <div className={`meter lvl-${w.level}`} title={`${w.label} window: ${pct}% used`}>
       <span className="ml">{w.label}</span>
       <span className="bar" role="progressbar" aria-label={`${w.label} window used`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, pct)}>
-        <span className="fill" style={{ width: `${Math.min(100, pct)}%` }} />
+        <span className="fill" style={{ transform: `scaleX(${Math.min(100, pct) / 100})` }} />
       </span>
       <span className="pct">{pct}%</span>
       {when}
@@ -117,7 +117,7 @@ function UsageRow({ u }: { u: UsageView }) {
   }
   return (
     <div className="usage-row">
-      <div className="avatar logo small">
+      <div className="avatar logo small" aria-hidden="true">
         <AgentLogo kind={u.kind ?? u.id} fallback={u.name} />
       </div>
       <div className="main">
@@ -155,7 +155,7 @@ export function UsageSection({ usage, ui, update }: { usage: UsageView[]; ui: Ui
   const open = ui.usageOpen ?? true;
   return (
     <>
-      <FoldHeading className="section-label usage-label" open={open} onToggle={() => update((u) => ({ ...u, usageOpen: !open }))}>
+      <FoldHeading className="section-label usage-label" level={2} open={open} onToggle={() => update((u) => ({ ...u, usageOpen: !open }))}>
         Usage
         {!open && (
           <span className="usums">

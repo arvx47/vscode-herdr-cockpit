@@ -68,17 +68,26 @@ export function pressable(onPress: () => void, extra: { expanded?: boolean; onKe
 }
 
 /** A heading that folds what's under it: chevron, label, and whatever else goes on its line. */
-export function FoldHeading(props: { className: string; open: boolean; onToggle: () => void; title?: string; children: ReactNode }) {
+/** `level`: also a heading at that level for screen readers (a heading holding the fold button, as accordions do). */
+export function FoldHeading(props: { className: string; open: boolean; onToggle: () => void; title?: string; level?: number; children: ReactNode }) {
   let chev = 'chev';
   if (!props.open) {
     chev += ' closed';
   }
-  return (
+  const button = (
     <div className={props.className} title={props.title} {...pressable(props.onToggle, { expanded: props.open })}>
       <span className={chev}>
         <Icon name="chevron-down" />
       </span>
       {props.children}
+    </div>
+  );
+  if (!props.level) {
+    return button;
+  }
+  return (
+    <div role="heading" aria-level={props.level}>
+      {button}
     </div>
   );
 }

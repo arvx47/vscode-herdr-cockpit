@@ -364,7 +364,7 @@ export function AgentRow(props: RowProps) {
       className={cls}
       label={`${p.name}, ${p.stateLabel ?? STATUS_LABEL[status] ?? status}`}
       avatar={
-        <div className={logoCls}>
+        <div className={logoCls} aria-hidden="true">
           <AgentLogo kind={p.agentKind} fallback={p.agentKind || p.name || '?'} />
         </div>
       }
@@ -391,6 +391,8 @@ export function AgentRow(props: RowProps) {
 }
 
 const SHELL_PILL: Record<ShellState, string> = { live: 'live output', running: 'running', prompt: 'at prompt', failed: 'error', unknown: '…' };
+/** What a screen reader says for the pill: "…" (not checked yet, or the sidebar was hidden) says nothing aloud. */
+const SHELL_SPOKEN: Record<ShellState, string> = { ...SHELL_PILL, unknown: 'state not known yet' };
 
 function Cmd({ sigil, text, typed }: { sigil: string; text: string; typed?: boolean }) {
   let cls = 'cmd';
@@ -439,9 +441,9 @@ export function ShellRow(props: RowProps) {
       {...props}
       expanded={open}
       className={`shell sh-${st}`}
-      label={`${p.name}, shell, ${SHELL_PILL[st]}`}
+      label={`${p.name}, shell, ${SHELL_SPOKEN[st]}`}
       avatar={
-        <div className="avatar">
+        <div className="avatar" aria-hidden="true">
           <Icon name="terminal" />
         </div>
       }

@@ -2,7 +2,7 @@
      Examples use the sidebar's own classes from panel.css, so they look exactly like the real thing.
      [data-logo] avatars are filled in by help.js; the SETTINGS marker below becomes the live settings table. -->
 <header class="doc-head">
-  <div class="doc-title"><span class="codicon codicon-question"></span> How to read the Herdr Cockpit sidebar</div>
+  <h1 class="doc-title"><span class="codicon codicon-question" aria-hidden="true"></span> How to read the Herdr Cockpit sidebar</h1>
   <p class="lede">
     The sidebar is a live view of your Herdr server: every space, the agents and shells in it, and what each one is
     doing. Nothing runs inside the editor. Agents and shells keep running in Herdr, and the terminal tabs Herdr Cockpit opens
@@ -50,16 +50,16 @@
   </table>
   <div class="demo top">
     <div class="stats">
-      <span class="stat st-blocked"><span class="codicon codicon-warning"></span><span class="n">1</span> blocked</span>
-      <span class="stat st-done"><span class="codicon codicon-pass-filled"></span><span class="n">2</span> done</span>
+      <span class="stat st-blocked jump"><span class="codicon codicon-warning"></span><span class="n">1</span> blocked<span class="codicon codicon-chevron-right"></span></span>
+      <span class="stat st-done jump"><span class="codicon codicon-pass-filled"></span><span class="n">2</span> done<span class="codicon codicon-chevron-right"></span></span>
       <span class="stat st-working"><span class="codicon codicon-sync spin"></span><span class="n">1</span> working</span>
       <span class="stat st-idle"><span class="codicon codicon-circle-filled"></span><span class="n">3</span> idle</span>
     </div>
   </div>
   <table>
     <tr><th>Counters</th><th>What they do</th></tr>
-    <tr><td>Counters</td><td>Your agents by status across all spaces. Click <b>blocked</b> or <b>done</b> to jump straight to the agent that
-      needs you (blocked first). With no agents running it reads "<i>N</i> spaces · <i>N</i> agents".</td></tr>
+    <tr><td>Counters</td><td>Your agents by status across all spaces. Click <b>blocked</b> (with its <span class="codicon codicon-chevron-right"></span>) to jump to a
+      blocked agent, <b>done</b> to a done one; click again for the next one in that state. With no agents running it reads "<i>N</i> spaces · <i>N</i> agents".</td></tr>
   </table>
   <p>Below them come <b>Needs you</b> (when it's on), <b>Spaces</b>, then <b>Usage</b> at the bottom. Click <b>Usage</b>
     to fold it to one line of numbers, and use the <span class="codicon codicon-add"></span> next to <b>Spaces</b> to create

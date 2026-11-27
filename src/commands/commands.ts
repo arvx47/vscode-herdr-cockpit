@@ -35,7 +35,8 @@ function shellQuote(s: string): string {
 }
 
 /** What a command acts on: from the webview, its context menu, or nothing (then ask). */
-export type Target = { spaceId?: string; paneId?: string; account?: string };
+/** `status`: Jump to Agent Needing Attention goes only through agents in that state (the sidebar's blocked or done counter). */
+export type Target = { spaceId?: string; paneId?: string; account?: string; status?: 'blocked' | 'done' };
 
 export interface CommandDeps {
   ctx: vscode.ExtensionContext;
@@ -531,12 +532,16 @@ export class Commands {
         const doc = await vscode.workspace.openTextDocument({ language: 'json', content: JSON.stringify(raw, null, 2) });
         vscode.window.showTextDocument(doc);
       }),
-      vscode.commands.registerCommand('herdr.focusAttention', async () => {
+      vscode.commands.registerCommand('herdr.focusAttention', async (t?: Target) => {
         if (!d.model()) {
           return d.refresh();
         }
-        // Blocked agents first, then done ones; again from one of them goes to the next, and around.
-        const waiting = needingAttention(d.model());
+        // Blocked agents first, then done ones; again from one of them goes to the next, and around. From a
+        // counter, only the agents in its state.
+        let waiting = needingAttention(d.model());
+        if (t?.status) {
+          waiting = waiting.filter((x) => x.pane.status === t.status);
+        }
         if (!waiting.length) {
           vscode.window.showInformationMessage(`${MESSAGE_PREFIX}: no agent needs attention right now.`);
           return;

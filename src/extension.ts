@@ -112,7 +112,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     }
     const id = PANEL_COMMANDS[a.command];
     if (id) {
-      vscode.commands.executeCommand(id, { spaceId: a.spaceId, paneId: a.paneId, account: a.account } satisfies Target);
+      vscode.commands.executeCommand(id, { spaceId: a.spaceId, paneId: a.paneId, account: a.account, status: a.status } satisfies Target);
     }
   });
   const activity = new ActivityWatcher(backend);

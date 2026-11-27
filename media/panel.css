@@ -26,7 +26,9 @@
   --fs-lg: 1rem;
   --fs-xl: 1.0769rem;
 }
-html { font-size: var(--vscode-font-size, 13px); }
+/* scroll-padding-top: a row brought into view (arrow keys, Tab, the tab you're in) stops below the sticky counters
+   bar (.top) instead of under it. */
+html { font-size: var(--vscode-font-size, 13px); scroll-padding-top: 44px; }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
@@ -73,8 +75,12 @@ button { font: inherit; color: inherit; }
   background: color-mix(in srgb, var(--c) 15%, transparent);
   white-space: nowrap;
 }
+/* Blocked and done jump to their agents: a chevron says so, where working and idle are only counts. */
 button.stat { cursor: pointer; }
+button.stat, .stat.jump { padding-right: 4px; }
 button.stat:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
+button.stat .codicon-chevron-right, .stat.jump .codicon-chevron-right { font-size: 11px; margin-left: -2px; opacity: .7; }
+button.stat:hover .codicon-chevron-right { opacity: 1; }
 .stat .n { font-variant-numeric: tabular-nums; }
 .stat.quiet { color: var(--muted); background: transparent; font-weight: 400; padding-left: 0; }
 .icon-btn {
@@ -90,9 +96,10 @@ button.stat:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
   font-size: var(--fs-sm); font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
   color: var(--muted);
 }
-.section-label .label-btn { margin-left: auto; width: 20px; height: 20px; }
+/* 24px to click, laid out as 20px: the label keeps its height. */
+.section-label .label-btn { margin: -2px -2px -2px auto; width: 24px; height: 24px; }
 .section-label .count, .sub-label .count {
-  font-weight: 600; letter-spacing: 0;
+  font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums;
   padding: 0 6px; border-radius: 999px;
   background: var(--vscode-badge-background); color: var(--vscode-badge-foreground);
 }
@@ -119,7 +126,7 @@ button.stat:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
 .space.herdr-focused { border-color: color-mix(in srgb, var(--vscode-focusBorder) 55%, transparent); }
 /* Dragging a card to reorder its section: the card fades, a line shows where it would land. A shadow, not a
    pseudo-element: the card clips what overflows it, and ::before is the status bar. */
-.space.dragging { opacity: .45; }
+.space.dragging { opacity: .45; user-select: none; }
 /* herdr.groupWorktrees: a repository's worktree spaces, indented under its card along a guide line. */
 .space-children {
   margin: -2px 8px 6px 14px;
@@ -181,7 +188,8 @@ button.stat:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
 .space-folder .folder-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: var(--fs-xs); }
 /* A card's actions (New tab, New worktree) on its name line, always shown: no taller than the name, so the
    header keeps its height. */
-.space-head .card-btn { flex: none; width: 18px; height: 18px; margin: -2px 0; border-radius: 4px; }
+/* 24px to click, laid out as 18x14 (negative margins), so the header keeps its height and spacing. */
+.space-head .card-btn { flex: none; width: 24px; height: 24px; margin: -5px -3px; border-radius: 4px; }
 .space-head .card-btn .codicon { font-size: 13px; }
 /* A space with no folder known: the git line follows the name, with the same room. */
 .space-head + .space-meta { padding-top: 4px; }
@@ -196,7 +204,7 @@ button.stat:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
 .space-meta .branch .bn { overflow: hidden; text-overflow: ellipsis; opacity: .9; }
 .space-meta .branch .age { margin-left: 4px; color: var(--muted); font-size: var(--fs-xs); }
 .space-meta .muted { color: var(--muted); }
-.space-meta .sync { color: var(--vscode-textLink-foreground); font-weight: 600; }
+.space-meta .sync { color: var(--vscode-textLink-foreground); font-weight: 600; font-variant-numeric: tabular-nums; }
 .space-meta .clean { color: var(--vscode-gitDecoration-addedResourceForeground, var(--st-done)); }
 /* Working-tree state doubles as the Review button. */
 .space-meta .changes {
@@ -242,7 +250,7 @@ button.stat:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
 .row-hit { outline: none; }
 /* Dragging a row to reorder its list: the row fades, a line shows where it would land. */
 .row { position: relative; }
-.row.dragging { opacity: .45; }
+.row.dragging { opacity: .45; user-select: none; }
 .row.drop-before::after, .row.drop-after::after {
   content: ""; position: absolute; left: 6px; right: 4px; height: 2px; border-radius: 1px;
   background: var(--vscode-focusBorder); pointer-events: none;
@@ -335,7 +343,9 @@ button.stat:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
 .cwd .codicon { font-size: 11px; flex: none; }
 /* right column: hover actions + the details chevron */
 .side { display: flex; align-items: center; gap: 1px; margin-top: -1px; }
-.expander { width: 20px; height: 20px; opacity: .55; }
+/* 24px to click, laid out as 20px (negative margins), so the column keeps its width. Dimmed at rest, but not
+   below what an icon needs to stay readable. */
+.expander { width: 24px; height: 24px; margin: -2px; opacity: .8; }
 .row:hover .expander, .row.open .expander, .expander:focus-visible { opacity: 1; }
 .shell .avatar { width: 24px; height: 24px; border-radius: 7px; margin: 2px 0 0 2px; }
 .shell .avatar .codicon { font-size: 13px; }
@@ -424,7 +434,7 @@ button.stat:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
   color: var(--muted);
 }
 .group:hover { background: var(--hover); color: var(--fg); }
-.group .sum { margin-left: auto; display: inline-flex; gap: 5px; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.group .sum { margin-left: auto; display: inline-flex; gap: 5px; text-transform: none; letter-spacing: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
 .group .sum span { color: var(--c); }
 
 /* "This window" / "Other spaces" inside the Spaces list */
@@ -447,7 +457,7 @@ button.stat:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
 /* ---------- usage ---------- */
 .usage-label { cursor: pointer; }
 .usage-label:hover { color: var(--fg); }
-.usums { margin-left: auto; display: inline-flex; gap: 8px; text-transform: none; letter-spacing: 0; font-weight: 600; }
+.usums { margin-left: auto; display: inline-flex; gap: 8px; text-transform: none; letter-spacing: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .usum { display: inline-flex; align-items: center; gap: 3px; font-size: var(--fs-sm); }
 .usum .agent-logo { width: 12px; height: 12px; }
 .usage { margin: 2px 8px 4px; padding: 4px 6px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--card-border); }
@@ -457,11 +467,13 @@ button.stat:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
 .avatar.small::after { display: none; }
 .avatar.small::before { -webkit-mask: none; mask: none; }
 .avatar.small .agent-logo { width: 14px; height: 14px; }
-.umeta { font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
+/* The plan and its age: shortened before the agent's name gives up its room. */
+.umeta { flex: 0 1 auto; max-width: 60%; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
 .meter { display: grid; grid-template-columns: 20px minmax(40px, 1fr) 34px 58px; align-items: center; gap: 6px; margin-top: 4px; font-size: var(--fs-sm); }
 .meter .ml { color: var(--muted); font-variant-numeric: tabular-nums; }
 .meter .bar { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--fg) 10%, transparent); overflow: hidden; }
-.meter .fill { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--lvl); transition: width .3s ease; }
+/* Full width, scaled to the share used (Usage.tsx): a transform animates on the GPU, a width change relays out. */
+.meter .fill { display: block; height: 100%; border-radius: 3px; background: var(--lvl); transform-origin: left center; transition: transform .3s ease; }
 .meter .pct { text-align: right; font-weight: 600; color: var(--lvl); font-variant-numeric: tabular-nums; }
 .meter .reset { color: var(--muted); white-space: nowrap; font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; }
 .lvl-ok { --lvl: var(--vscode-charts-blue); }
@@ -495,8 +507,7 @@ button.stat:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
 .splash .path { margin: 14px 0 0; font-size: var(--fs-sm); word-break: break-all; }
 .splash .path code { font-family: var(--mono); }
 .splash .links { margin-top: 14px; font-size: var(--fs-md); }
-.splash .links a { color: var(--vscode-textLink-foreground); text-decoration: none; }
-.splash .links a:hover { text-decoration: underline; }
+.splash .links .link-btn { margin: 0; font-size: inherit; }
 .banner {
   display: flex; align-items: center; gap: 6px; margin: 6px 8px 0; padding: 5px 9px;
   border-radius: 6px; font-size: var(--fs-md); color: var(--fg);
@@ -521,7 +532,7 @@ button.stat:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
 }
 
 /* Versions, at the bottom of the sidebar. */
-.versions { color: var(--muted); font-size: var(--fs-sm); text-align: center; padding: 14px 0 8px; opacity: 0.8; user-select: text; }
+.versions { color: var(--muted); font-size: var(--fs-sm); text-align: center; padding: 14px 0 8px; user-select: text; }
 
 /* ---------- high contrast themes ----------
    VS Code puts vscode-high-contrast on the webview's body (dark and light high contrast). There, things are told

@@ -39,8 +39,15 @@ function Counters({ state }: { state: ViewState }) {
           );
           if (s === 'blocked' || s === 'done') {
             return (
-              <button key={s} className={`stat st-${s}`} title="Jump to the agent that needs you" onClick={() => post('attention')}>
+              <button
+                key={s}
+                className={`stat st-${s}`}
+                title={`Jump to the next ${s} agent`}
+                aria-label={`${t[s]} ${s}: jump to the next ${s} agent`}
+                onClick={() => post('attention', { status: s })}
+              >
                 {inner}
+                <Icon name="chevron-right" />
               </button>
             );
           }
@@ -151,7 +158,7 @@ export function App() {
       <div className={body}>
         {state.attention.length > 0 && (
           <>
-            <div className="section-label">
+            <div className="section-label" role="heading" aria-level={2}>
               Needs you <span className="count">{state.attention.length}</span>
             </div>
             <div className="attention">

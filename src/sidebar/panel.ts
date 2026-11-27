@@ -10,6 +10,8 @@ export interface PanelAction {
   paneId?: string;
   /** A Claude Code account's key (a usage card's Set up plan limits…). */
   account?: string;
+  /** `attention`: only agents in this state (the blocked or done counter). */
+  status?: 'blocked' | 'done';
   /** `reorder`: the space's pane ids in the order you dragged its rows into; `reorderSpaces`: one section's space ids. */
   order?: string[];
 }
@@ -55,7 +57,11 @@ export class HerdrPanel implements vscode.WebviewViewProvider, vscode.Disposable
           if (typeof m.account === 'string') {
             account = m.account;
           }
-          this.onAction({ command: m.command, spaceId: m.spaceId, paneId: m.paneId, account });
+          let status: 'blocked' | 'done' | undefined;
+          if (m.status === 'blocked' || m.status === 'done') {
+            status = m.status;
+          }
+          this.onAction({ command: m.command, spaceId: m.spaceId, paneId: m.paneId, account, status });
         }
       }),
       view.onDidChangeVisibility(() => {

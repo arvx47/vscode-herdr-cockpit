@@ -358,6 +358,16 @@ function SpaceCard({ sp, ui, update, showShells, worktrees, reorder, spacesReord
   if (sp.elsewhere) {
     openTitle = 'Bring forward the window that has this space open';
   }
+  // Spoken for the name ("web-app, 1 blocked, 2 working"): collapsed, the status dots are all that shows it.
+  const counts = new Map<string, number>();
+  for (const a of sp.agents) {
+    const st = a.status ?? 'unknown';
+    counts.set(st, (counts.get(st) ?? 0) + 1);
+  }
+  let spoken = sp.label;
+  if (counts.size) {
+    spoken += `, ${[...counts].map(([st, n]) => `${n} ${st}`).join(', ')}`;
+  }
   const openSpace = () => {
     setOpen(true);
     post('switch', { spaceId: sp.id });
@@ -375,10 +385,10 @@ function SpaceCard({ sp, ui, update, showShells, worktrees, reorder, spacesReord
           <Icon name="chevron-down" />
         </span>
         {/* The keyboard's and screen readers' button: the card's own buttons sit beside it, not inside it. */}
-        <span className="space-name" {...pressable(() => setOpen(!open), { expanded: open, onKey })}>
+        <span className="space-name" aria-label={spoken} {...pressable(() => setOpen(!open), { expanded: open, onKey })}>
           {sp.label}
         </span>
-        <span className="dots">
+        <span className="dots" aria-hidden="true">
           {sp.agents.map((a) => (
             <span key={a.id} className={`dot st-${a.status ?? 'unknown'}`} title={`${a.name}: ${a.status}`} />
           ))}
@@ -536,12 +546,17 @@ export function SpacesSection({ state, ui, update }: { state: ViewState; ui: UiS
     const othersOpen = ui.othersOpen ?? layout.othersOpenByDefault;
     body = (
       <>
-        {(here.length > 0 || layout.noSpaceHere) && <div className="sub-label">This window</div>}
+        {(here.length > 0 || layout.noSpaceHere) && (
+          <div className="sub-label" role="heading" aria-level={3}>
+            This window
+          </div>
+        )}
         {layout.noSpaceHere && <NoSpaceCard name={layout.noSpaceHere.name} canAdd={layout.noSpaceHere.canAdd} />}
         {cards('here', here)}
         {elsewhere.length > 0 && (
           <FoldHeading
             className="sub-label others-label"
+            level={3}
             open={elsewhereOpen}
             title="Spaces open in another window: Open brings that window forward"
             onToggle={() => update((u) => ({ ...u, elsewhereOpen: !elsewhereOpen }))}
@@ -553,6 +568,7 @@ export function SpacesSection({ state, ui, update }: { state: ViewState; ui: UiS
         {others.length > 0 && (
           <FoldHeading
             className="sub-label others-label"
+            level={3}
             open={othersOpen}
             title="Spaces in Herdr that no window has open yet"
             onToggle={() => update((u) => ({ ...u, othersOpen: !othersOpen }))}
@@ -583,7 +599,7 @@ export function SpacesSection({ state, ui, update }: { state: ViewState; ui: UiS
   }
   return (
     <>
-      <div className="section-label">
+      <div className="section-label" role="heading" aria-level={2}>
         Spaces
         <button className="icon-btn label-btn" title="New space: in a folder, or on a git worktree (new, or one that has no space)" aria-label="New space" onClick={() => post('newSpace')}>
           <Icon name="add" />
