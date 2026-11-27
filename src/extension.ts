@@ -678,6 +678,19 @@ export function activate(ctx: vscode.ExtensionContext) {
   // files are read twice and an older run's results land after a newer one's. A poll asked for meanwhile runs after.
   let activityRunning = false;
   let activityAgain = false;
+  /**
+   * The spaces whose panes the 4s poll reads (what they run, their screen, your last message): this window's, and
+   * the ones the sidebar shows unfolded. Every window polls on its own, so reading every pane of every space from each
+   * of them kept Herdr busy (two requests a pane every 4s, per window). Every space until the sidebar says.
+   */
+  function polledSpaces(): Space[] {
+    const shown = panel.shownSpaces;
+    const spaces = model?.spaces ?? [];
+    if (!shown) {
+      return spaces;
+    }
+    return spaces.filter((sp) => shown.has(sp.id) || flow.isOpenHere(sp));
+  }
   async function pollActivity() {
     if (activityRunning) {
       activityAgain = true;
@@ -697,7 +710,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     if (!model || !panel.visible) {
       return;
     }
-    const targets: ActivityTarget[] = model.spaces.flatMap((sp) =>
+    const targets: ActivityTarget[] = polledSpaces().flatMap((sp) =>
       sp.tabs.flatMap((t) =>
         t.panes
           .filter((p) => p.isAgent || showShells())
@@ -711,6 +724,17 @@ export function activate(ctx: vscode.ExtensionContext) {
     }
   }
   const activityTimer = setInterval(pollActivity, 4000);
+  // A card or section unfolded: read its panes now rather than within 4s.
+  let shownBefore = '';
+  ctx.subscriptions.push(
+    panel.onDidChangeShownSpaces(() => {
+      const key = [...(panel.shownSpaces ?? [])].sort().join(' ');
+      if (key !== shownBefore) {
+        shownBefore = key;
+        void pollActivity();
+      }
+    }),
+  );
 
   // What each agent of this window is doing, in a sentence or two by Claude Haiku (herdr.agentDescription = summary:
   // it sends the end of the agent's screen to Claude, through the Claude Code login that agent uses).
@@ -801,7 +825,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       // One /rename reading budget for the whole poll, however many panes (sessionText.ts). One pane after another:
       // panes in the same folder read the same files, and their /rename offsets mustn't race.
       const budget = readBudget();
-      for (const { pane } of allPanes(model)) {
+      for (const pane of polledSpaces().flatMap((sp) => sp.agents)) {
         if (pane.agentKind !== 'claude' || !pane.cwd) {
           continue;
         }

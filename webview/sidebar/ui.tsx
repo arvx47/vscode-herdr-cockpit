@@ -1,7 +1,7 @@
 // Small pieces every part of the sidebar uses: icons, buttons, foldable headings, relative times, agent logos.
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { ago, left } from '../../src/util/format';
-import { useNow } from './host';
+import { useClock } from './host';
 
 declare global {
   interface Window {
@@ -94,14 +94,14 @@ export function FoldHeading(props: { className: string; open: boolean; onToggle:
 
 /** "12s", "4m", "1h 20m": time since `t`, kept current. */
 export function Since({ t }: { t: number }) {
-  const now = useNow();
-  return <span className="t">{ago(now - t)}</span>;
+  const text = useClock((now) => ago(now - t));
+  return <span className="t">{text}</span>;
 }
 
 /** Time left until `t`, kept current. */
 export function Until({ t }: { t: number }) {
-  const now = useNow();
-  return <span className="t">{left(t - now)}</span>;
+  const text = useClock((now) => left(t - now));
+  return <span className="t">{text}</span>;
 }
 
 /** The agent's logo, or its first letter when there's none ("claude-code" and "claude" share one). */

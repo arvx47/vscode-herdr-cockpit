@@ -23,6 +23,10 @@ export class HerdrPanel implements vscode.WebviewViewProvider, vscode.Disposable
   private sent?: string;
   private subs: vscode.Disposable[] = [];
   private visibility = new vscode.EventEmitter<boolean>();
+  private shownChanged = new vscode.EventEmitter<void>();
+  /** The spaces whose rows the sidebar shows (unfolded); undefined until it says. */
+  shownSpaces?: Set<string>;
+  readonly onDidChangeShownSpaces = this.shownChanged.event;
   readonly onDidChangeVisibility = this.visibility.event;
 
   constructor(
@@ -41,6 +45,7 @@ export class HerdrPanel implements vscode.WebviewViewProvider, vscode.Disposable
   resolveWebviewView(view: vscode.WebviewView) {
     this.view = view;
     this.sent = undefined;
+    this.shownSpaces = undefined;
     const media = vscode.Uri.joinPath(this.extensionUri, 'media');
     view.webview.options = { enableScripts: true, localResourceRoots: [media] };
     view.webview.html = this.html(view.webview, media);
@@ -50,6 +55,9 @@ export class HerdrPanel implements vscode.WebviewViewProvider, vscode.Disposable
           this.flush(true);
         } else if (m?.type === 'reorder' && typeof m.spaceId === 'string' && Array.isArray(m.order)) {
           this.onAction({ command: 'reorder', spaceId: m.spaceId, order: m.order.filter((id: unknown) => typeof id === 'string') });
+        } else if (m?.type === 'shownSpaces' && Array.isArray(m.ids)) {
+          this.shownSpaces = new Set(m.ids.filter((id: unknown) => typeof id === 'string'));
+          this.shownChanged.fire();
         } else if (m?.type === 'reorderSpaces' && Array.isArray(m.order)) {
           this.onAction({ command: 'reorderSpaces', order: m.order.filter((id: unknown) => typeof id === 'string') });
         } else if (m?.type === 'cmd' && typeof m.command === 'string') {
@@ -114,5 +122,6 @@ export class HerdrPanel implements vscode.WebviewViewProvider, vscode.Disposable
   dispose() {
     for (const s of this.subs) s.dispose();
     this.visibility.dispose();
+    this.shownChanged.dispose();
   }
 }

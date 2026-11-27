@@ -26,6 +26,11 @@ export function postSpaceOrder(order: string[]) {
   vscode.postMessage({ type: 'reorderSpaces', order });
 }
 
+/** The spaces whose rows show (card and section unfolded): only they are polled for what their panes do. */
+export function postShownSpaces(ids: string[]) {
+  vscode.postMessage({ type: 'shownSpaces', ids });
+}
+
 export function ready() {
   vscode.postMessage({ type: 'ready' });
 }
@@ -96,7 +101,11 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** The current time, updated every second while the sidebar is visible. */
-export function useNow(): number {
-  return useSyncExternalStore(subscribe, () => now);
+/**
+ * What `show` makes of the current time, recomputed every second; the component redraws only when that changes
+ * ("4m" once a minute, a shell's state when it changes), not on every tick. `show` must return a string or another
+ * value compared by identity.
+ */
+export function useClock<T extends string | number | boolean>(show: (now: number) => T): T {
+  return useSyncExternalStore(subscribe, () => show(now));
 }

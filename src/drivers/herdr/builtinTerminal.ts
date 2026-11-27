@@ -93,6 +93,8 @@ export class HerdrPty implements PaneTab {
   ended = false;
   /** observe: another client has the pane and the tab shows it read-only. */
   private mode: StreamMode = 'control';
+  /** Hidden a while (pause()): no stream, so no frames to draw; resume() connects again. */
+  private paused = false;
   /** Who has the pane while observing; undefined = not one of our windows. */
   private holderName?: string;
   /** When this tab last took control (claims older than that aren't the one who took it from us). */
@@ -165,10 +167,57 @@ export class HerdrPty implements PaneTab {
 
   /** Take control of the pane back from whoever has it. */
   takeBack() {
+    if (this.paused && this.paneId && !this.ended && !this.closedByUser) {
+      this.paused = false;
+      this.holderName = undefined;
+      this.connect(this.paneId, 'control'); // you asked for the pane: take it, whoever has it
+      return;
+    }
     if (!this.observing || !this.paneId) return;
     this.deps.log(`built-in terminal ${this.paneId}: taking control back${this.holderName ? ` from ${this.holderName}` : ''}`);
     this.holderName = undefined;
     this.connect(this.paneId, 'control'); // its first frame repaints the whole screen, note included
+  }
+
+  /**
+   * The tab has been hidden a while: let go of the stream, so Herdr's frames (an agent's spinner sends several a
+   * second) aren't drawn for nobody. The pane keeps running; a controlled pane is free for another window meanwhile.
+   */
+  pause() {
+    const screen = this.screen;
+    if (this.paused || this.ended || this.closedByUser || !this.stream || !this.paneId || !screen || this.finder.active) {
+      return;
+    }
+    this.paused = true;
+    this.stopAutoScroll();
+    clearTimeout(this.resizeTimer);
+    screen.clearSelection(); // not repainted: the frame resume() brings redraws the whole screen
+    this.press = undefined;
+    if (this.mode === 'control') {
+      this.deps.unclaim?.(this.paneId, this.claimAt);
+    }
+    const stream = this.stream;
+    this.stream = undefined; // its close is then ignored (onClose checks it's the current stream)
+    stream.release();
+    this.deps.log(`built-in terminal ${this.paneId}: hidden, paused`);
+  }
+
+  /**
+   * The tab shows again: connect again (its first frame repaints the whole screen). Read-only when another window
+   * took the pane meanwhile, as when it first opened politely; typing takes it back.
+   */
+  resume() {
+    if (!this.paused || !this.paneId || this.ended || this.closedByUser) {
+      return;
+    }
+    this.paused = false;
+    const who = this.deps.holder?.(this.paneId);
+    if (who) {
+      this.holderName = who;
+      this.connect(this.paneId, 'observe');
+      return;
+    }
+    this.connect(this.paneId, 'control');
   }
 
   /** The bottom-row note while observing. */
@@ -259,6 +308,8 @@ export class HerdrPty implements PaneTab {
   }
 
   handleInput(data: string): void {
+    // Typing into a tab paused a moment before the editor said it shows.
+    this.resume();
     const screen = this.screen;
     if (!screen || !this.stream || this.ended) return;
     const actions: string[] = [];
@@ -603,7 +654,7 @@ export class HerdrPty implements PaneTab {
     // An observer draws at the size it started with: start a new one (after the resize settles).
     clearTimeout(this.resizeTimer);
     this.resizeTimer = setTimeout(() => {
-      if (this.observing && this.paneId) this.connect(this.paneId, 'observe');
+      if (this.observing && !this.paused && this.paneId) this.connect(this.paneId, 'observe');
     }, 150);
   }
 

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import type { DragEvent, KeyboardEvent, ReactNode } from 'react';
 import type { PaneView } from '../../src/sidebar/viewState';
-import { post, useNow } from './host';
+import { post, useClock } from './host';
 import { AgentLogo, Icon, IconButton, menuContext, pressable, Since } from './ui';
 
 const STATUS_LABEL: Record<string, string> = { blocked: 'Blocked', done: 'Done', working: 'Working', idle: 'Idle', unknown: 'Unknown' };
@@ -409,8 +409,7 @@ function Cmd({ sigil, text, typed }: { sigil: string; text: string; typed?: bool
 
 export function ShellRow(props: RowProps) {
   const { p } = props;
-  const now = useNow();
-  const st = shellState(p, now);
+  const st = useClock((now) => shellState(p, now));
   const sh = p.shell;
   // One line of context: what runs now, else the last command, else what's typed.
   let main: ReactNode = null;

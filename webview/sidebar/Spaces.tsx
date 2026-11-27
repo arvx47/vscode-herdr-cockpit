@@ -3,7 +3,7 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import type { SpaceView, ViewState } from '../../src/sidebar/viewState';
 import { ago } from '../../src/util/format';
-import { post, postReorder, postSpaceOrder, useNow, type UiState } from './host';
+import { post, postReorder, postShownSpaces, postSpaceOrder, useClock, type UiState } from './host';
 import { AgentRow, keepFocus, type Reorder, shellState, ShellRow, useDragMove } from './Rows';
 import { FoldHeading, Icon, IconButton, menuContext, plural, pressable } from './ui';
 
@@ -11,14 +11,20 @@ type Update = (change: (ui: UiState) => UiState) => void;
 
 /** Branch · last commit · upstream sync · working-tree state, which doubles as the space's Review button. */
 function GitLine({ sp }: { sp: SpaceView }) {
-  const now = useNow();
+  const commitAt = sp.git?.lastCommit?.at;
+  const age = useClock((now) => {
+    if (commitAt === undefined) {
+      return '';
+    }
+    return ago(now - commitAt);
+  });
   const g = sp.git;
   if (!g) {
     return null;
   }
   let last = 'No commits yet';
   if (g.lastCommit) {
-    last = `Last commit ${ago(now - g.lastCommit.at)} ago: ${g.lastCommit.subject}`;
+    last = `Last commit ${age} ago: ${g.lastCommit.subject}`;
   }
   let worktree = '';
   let branchIcon = 'git-branch';
@@ -30,7 +36,7 @@ function GitLine({ sp }: { sp: SpaceView }) {
     <span className="m branch" title={`${worktree}Branch ${g.branch}\n${last}`}>
       <Icon name={branchIcon} />
       <span className="bn">{g.branch || '?'}</span>
-      {g.lastCommit && <span className="age">{ago(now - g.lastCommit.at)} ago</span>}
+      {g.lastCommit && <span className="age">{age} ago</span>}
     </span>
   );
   let sync: ReactNode = null;
@@ -206,13 +212,14 @@ function spacesReorder(section: string, spaces: SpaceView[]): Reorder | undefine
 }
 
 function ShellGroup({ sp, ui, update }: { sp: SpaceView; ui: UiState; update: Update }) {
-  const now = useNow();
+  // Joined into one string so the group redraws only when a shell's state changes, not every second.
+  const statesKey = useClock((now) => sp.shells.map((p) => shellState(p, now)).join(' '));
   if (!sp.shells.length) {
     return null;
   }
   const open = ui.shellsOpen[sp.id] ?? sp.shellsDefaultOpen;
   const shellOrder = reorderOf(sp, 'shells');
-  const states = sp.shells.map((p) => shellState(p, now));
+  const states = statesKey.split(' ');
   const running = states.filter((s) => s === 'live' || s === 'running').length;
   const failed = states.filter((s) => s === 'failed').length;
   let groupCls = 'group';
@@ -501,8 +508,36 @@ function useActiveRow(state: ViewState, update: Update) {
   }, [row?.id]);
 }
 
+/** The spaces whose rows show: the card is open, and so is its section (Other windows / Other spaces). */
+function shownSpaces(state: ViewState, ui: UiState): string[] {
+  const { layout } = state;
+  const elsewhereOpen = ui.elsewhereOpen ?? layout.othersOpenByDefault;
+  const othersOpen = ui.othersOpen ?? layout.othersOpenByDefault;
+  return state.spaces
+    .filter((sp) => {
+      let sectionOpen = true;
+      if (layout.split && !sp.here) {
+        sectionOpen = othersOpen;
+        if (sp.elsewhere) {
+          sectionOpen = elsewhereOpen;
+        }
+      }
+      return sectionOpen && (ui.open[sp.id] ?? sp.defaultOpen);
+    })
+    .map((sp) => sp.id);
+}
+
 export function SpacesSection({ state, ui, update }: { state: ViewState; ui: UiState; update: Update }) {
   useActiveRow(state, update);
+  // Tell the extension which spaces show, so it reads only their panes every 4s.
+  const shownKey = shownSpaces(state, ui).join(' ');
+  useEffect(() => {
+    let ids: string[] = [];
+    if (shownKey) {
+      ids = shownKey.split(' ');
+    }
+    postShownSpaces(ids);
+  }, [shownKey]);
   const cards = (section: string, spaces: SpaceView[]) => {
     const reorder = spacesReorder(section, spaces);
     const card = (sp: SpaceView) => (
