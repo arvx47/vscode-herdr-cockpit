@@ -235,7 +235,14 @@ export function activate(ctx: vscode.ExtensionContext) {
   const isHubWindow = () => hubFiles.includes(vscode.workspace.workspaceFile?.fsPath ?? '');
   const isManagedWindow = () => isHubWindow() || ctx.workspaceState.get<boolean>(MANAGED_KEY, false);
   // git reads each repo's own config; only run it once the window is trusted (see gitInfo.ts).
-  const git = (cwd?: string) => (vscode.workspace.isTrusted ? gitInfo(cwd, scheduleRender) : undefined);
+  // A space the sidebar doesn't show (folded) gets what's cached, without running git (polledSpaces()).
+  const git = (cwd?: string, space?: Space) => {
+    if (!vscode.workspace.isTrusted) {
+      return undefined;
+    }
+    const refresh = !space || polled(space);
+    return gitInfo(cwd, scheduleRender, refresh);
+  };
 
   // ---------- connection (sync.ts) ----------
   const socketPath = () => resolveSocketPath(cfg().get<string>('socketPath'));
@@ -684,12 +691,12 @@ export function activate(ctx: vscode.ExtensionContext) {
    * of them kept Herdr busy (two requests a pane every 4s, per window). Every space until the sidebar says.
    */
   function polledSpaces(): Space[] {
+    return (model?.spaces ?? []).filter(polled);
+  }
+  /** See polledSpaces(): this window's space, or one the sidebar shows (every space until it says). */
+  function polled(sp: Space): boolean {
     const shown = panel.shownSpaces;
-    const spaces = model?.spaces ?? [];
-    if (!shown) {
-      return spaces;
-    }
-    return spaces.filter((sp) => shown.has(sp.id) || flow.isOpenHere(sp));
+    return !shown || shown.has(sp.id) || flow.isOpenHere(sp);
   }
   async function pollActivity() {
     if (activityRunning) {
@@ -732,6 +739,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       if (key !== shownBefore) {
         shownBefore = key;
         void pollActivity();
+        scheduleRender(); // its git line too (folded, git didn't run for it)
       }
     }),
   );
@@ -942,7 +950,10 @@ export function activate(ctx: vscode.ExtensionContext) {
   let accountsRun: Promise<void> | undefined;
   let accountsAgain = false;
   let accountsKey = '';
-  let accountsAt = 0;
+  /** When each pane's account was last asked (each pane on its own schedule, see ACCOUNTS_RECHECK_MS). */
+  const accountsCheckedAt = new Map<string, number>();
+  /** Ask every pane now (after a reset, a loss, a changed agent list), even when none is due. */
+  let accountsForce = true;
   /** Bumped by forgetAccounts(): a check that started before it drops its answer (it's about the old panes). */
   let accountsGeneration = 0;
   /**
@@ -953,8 +964,9 @@ export function activate(ctx: vscode.ExtensionContext) {
   /** How long after reconnecting a check waits for panes Herdr didn't tell about before it counts as done. */
   let accountsStaleUntil = 0;
   /**
-   * The same panes are checked again at most this often (a switch inside a pane shows up then): every 10s while the
-   * sidebar shows, every minute otherwise, since every window runs this. New panes are checked at once.
+   * A pane is checked again at most this often (a switch inside a pane shows up then): every 10s for this window's
+   * spaces and the ones its sidebar shows unfolded (polled()) while the sidebar is visible, every minute otherwise,
+   * since every window runs this. New panes are checked at once.
    */
   const ACCOUNTS_RECHECK_MS = 10_000;
   const ACCOUNTS_RECHECK_HIDDEN_MS = 60_000;
@@ -992,33 +1004,56 @@ export function activate(ctx: vscode.ExtensionContext) {
       }
     }
     const key = candidates.map((p) => p.id).join();
-    let recheck = ACCOUNTS_RECHECK_HIDDEN_MS;
-    if (panel.visible) {
-      recheck = ACCOUNTS_RECHECK_MS;
-    }
-    if (key === accountsKey && Date.now() - accountsAt < recheck) {
+    const startedAt = Date.now();
+    const due = candidates.filter((p) => {
+      const at = accountsCheckedAt.get(p.id);
+      if (at === undefined) {
+        return true;
+      }
+      let every = ACCOUNTS_RECHECK_HIDDEN_MS;
+      const sp = m.spaces.find((x) => x.id === p.workspaceId);
+      if (panel.visible && sp && polled(sp)) {
+        every = ACCOUNTS_RECHECK_MS;
+      }
+      return startedAt - at >= every;
+    });
+    if (!accountsForce && key === accountsKey && !due.length) {
       return;
     }
+    accountsForce = false;
     accountsKey = key;
-    accountsAt = Date.now();
+    for (const id of accountsCheckedAt.keys()) {
+      if (!candidates.some((p) => p.id === id)) {
+        accountsCheckedAt.delete(id);
+      }
+    }
     const dirs = claudeAccounts().map((a) => a.configDir);
     const next = new Map<string, string>();
     // A few at a time, like the activity poll: tab restore and renames wait for this.
     const infos = new Map<string, Awaited<ReturnType<typeof backend.processInfo>> | undefined>();
-    for (let i = 0; i < candidates.length; i += 6) {
-      const batch = candidates.slice(i, i + 6);
+    for (let i = 0; i < due.length; i += 6) {
+      const batch = due.slice(i, i + 6);
       const got = await Promise.all(batch.map((p) => backend.processInfo(p.id).catch(() => undefined)));
       batch.forEach((p, j) => infos.set(p.id, got[j]));
     }
     // Herdr is down (no answer at all): nothing learned, so nothing changes and the next snapshot asks again. While
     // connected, a pane that can't be asked just has no account row, and the check counts as done.
-    if (candidates.length && !sync.connected && ![...infos.values()].some((info) => info !== undefined)) {
-      accountsKey = '';
-      accountsAt = 0;
+    if (due.length && !sync.connected && ![...infos.values()].some((info) => info !== undefined)) {
+      accountsForce = true;
+      accountsCheckedAt.clear();
       return;
     }
     let unanswered = false;
+    const asked = new Set(due.map((p) => p.id));
     for (const pane of candidates) {
+      if (!asked.has(pane.id)) {
+        // Not due yet: what it was last time.
+        const known = accountRows.get(pane.id);
+        if (known) {
+          next.set(pane.id, known);
+        }
+        continue;
+      }
       const info = infos.get(pane.id);
       if (!info) {
         unanswered = true;
@@ -1045,12 +1080,18 @@ export function activate(ctx: vscode.ExtensionContext) {
     if (generation !== accountsGeneration) {
       return;
     }
+    // Only now: a check that outlived a reset (above) mustn't mark the new panes as checked.
+    for (const p of due) {
+      if (infos.get(p.id)) {
+        accountsCheckedAt.set(p.id, startedAt);
+      }
+    }
     if (accountsStale && unanswered && Date.now() < accountsStaleUntil) {
       // After a loss, a pane Herdr didn't tell about yet: not done, so its tab and Herdr's label keep waiting rather
       // than flip to the plain name and back. Asked again on the next snapshot, for 15s at most (a pane that never
       // answers mustn't hold Herdr's labels back for good).
-      accountsKey = '';
-      accountsAt = 0;
+      accountsForce = true;
+      accountsCheckedAt.clear();
     } else {
       accountsStale = false;
     }
@@ -1073,8 +1114,8 @@ export function activate(ctx: vscode.ExtensionContext) {
   /** A check running now drops its answer, and the next one runs at once. */
   function resetAccountCheck() {
     accountsGeneration++;
-    accountsKey = '';
-    accountsAt = 0;
+    accountsForce = true;
+    accountsCheckedAt.clear();
   }
   /**
    * Tab names now (a tab opened meanwhile is then renamed when its account is known), and Herdr's labels once the
@@ -1552,7 +1593,8 @@ export function activate(ctx: vscode.ExtensionContext) {
         }
         profiles = undefined;
         agentProfiles();
-        accountsAt = 0; // the rows changed: look again now
+        accountsForce = true; // the rows changed: look again now
+        accountsCheckedAt.clear();
         if (model) {
           syncTabNames();
         }

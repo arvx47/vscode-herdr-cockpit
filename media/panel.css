@@ -82,6 +82,12 @@ body {
 button { font: inherit; color: inherit; }
 .codicon { font-size: var(--ic-xl); }
 
+/* Rows, card headers and fold headings are things you click and drag, not text: a drag on one that can't move
+   (the only row of its list, the only card of its section) used to select its text instead. The screen's lines in
+   an open row stay selectable for copying. */
+.row, .space-head, .group, .others-label, .usage-label, .top { -webkit-user-select: none; user-select: none; }
+.row .term { -webkit-user-select: text; user-select: text; cursor: text; }
+
 /* One keyboard focus style everywhere: a 1px line in the theme's focus color. Rows and card headers draw it around
    the whole row or header instead of their name button (below). */
 button:focus-visible, [role="button"]:focus-visible, [tabindex]:focus-visible {
@@ -261,6 +267,12 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 /* Commits ahead/behind: the text color, not the link blue (it isn't a link). */
 .space-meta .sync { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
 .space-meta .clean { color: var(--vscode-gitDecoration-addedResourceForeground, var(--st-done)); }
+/* Upstream sync (not pushed / ahead and behind / synced): a badge of its own beside the Review one, the same
+   shape but not a button. */
+.space-meta .badge {
+  padding: 1px var(--sp-2);
+  border: 1px solid var(--card-border); border-radius: var(--r-sm);
+}
 /* Working-tree state doubles as the Review button. */
 .space-meta .changes {
   display: inline-flex; align-items: center; gap: var(--sp-4);

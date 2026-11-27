@@ -197,7 +197,8 @@ export interface ViewInputs {
   model?: Model;
   showShells: boolean;
   since(paneId: string): number | undefined;
-  git(cwd: string | undefined): GitInfo | undefined;
+  /** git status of a folder of `space` (the space says whether it's worth refreshing: shown, or this window's). */
+  git(cwd: string | undefined, space: Space): GitInfo | undefined;
   mounted(space: Space): boolean;
   attached(paneId: string): boolean;
   activity(paneId: string): PaneActivity | undefined;
@@ -682,7 +683,7 @@ function agentView(space: Space, tab: Tab | undefined, p: Pane, i: ViewInputs): 
     preview = [];
   }
   const cwd = ownCwd(p, space);
-  const git = i.git(p.cwd ?? space.cwd);
+  const git = i.git(p.cwd ?? space.cwd, space);
   const reviewable = !git || git.changes > 0 || !!space.worktree?.is_linked_worktree;
   const request = i.request?.(p.id);
   const summary = i.summary?.(p.id);
@@ -842,7 +843,7 @@ export function buildViewState(i: ViewInputs): ViewState {
       defaultOpen: mounted || sp.focused || sp.counts.blocked + sp.counts.done > 0,
       shellsDefaultOpen: shells.length <= 3,
       counts: { ...sp.counts },
-      git: i.git(sp.cwd),
+      git: i.git(sp.cwd, sp),
       folder: folderLine(sp, all),
       worktree: !!sp.worktree?.is_linked_worktree,
       tokens: Object.values(sp.tokens),

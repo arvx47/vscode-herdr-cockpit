@@ -1,5 +1,5 @@
 // Agent and shell rows: two lines (name + status, then one line of context); the chevron reveals the rest.
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import type { DragEvent, KeyboardEvent, ReactNode } from 'react';
 import type { PaneView } from '../../src/sidebar/viewState';
 import { post, useClock } from './host';
@@ -60,6 +60,8 @@ export function shellState(p: PaneView, now: number): ShellState {
  */
 export interface Reorder {
   group: string;
+  /** Changes with the list it moves in (its ids): a memoized row whose Reorder has the same key needs no new one. */
+  key: string;
   move(id: string, target: string, after: boolean): void;
   step(id: string, by: number): void;
 }
@@ -275,7 +277,7 @@ function Lines({ lines }: { lines: string[] }) {
   );
 }
 
-export function AgentRow(props: RowProps) {
+function AgentRowView(props: RowProps) {
   const { p } = props;
   const open = props.attention || (props.expanded && p.more);
   const status = p.status ?? 'unknown';
@@ -407,7 +409,7 @@ function Cmd({ sigil, text, typed }: { sigil: string; text: string; typed?: bool
   );
 }
 
-export function ShellRow(props: RowProps) {
+function ShellRowView(props: RowProps) {
   const { p } = props;
   const st = useClock((now) => shellState(p, now));
   const sh = p.shell;
@@ -461,3 +463,14 @@ export function ShellRow(props: RowProps) {
     />
   );
 }
+
+/**
+ * A row redraws only when what it shows changed: its pane (the same object while unchanged, shareEqual() in App.tsx),
+ * whether it's open, and the list it moves in. `onExpand` is left out: it's made anew each time but always does the
+ * same (it changes this row's open state through the stable `update`).
+ */
+function sameRow(a: RowProps, b: RowProps): boolean {
+  return a.p === b.p && a.expanded === b.expanded && a.attention === b.attention && a.reorder?.key === b.reorder?.key;
+}
+export const AgentRow = memo(AgentRowView, sameRow);
+export const ShellRow = memo(ShellRowView, sameRow);

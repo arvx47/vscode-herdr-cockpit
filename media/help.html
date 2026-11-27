@@ -111,7 +111,7 @@
       <div class="space-folder"><span class="codicon codicon-folder"></span><span class="folder-path">~/code/backend</span></div>
       <div class="space-meta">
         <span class="m branch"><span class="codicon codicon-git-branch"></span><span class="bn">feat/auth</span><span class="age">2h ago</span></span>
-        <span class="m sync"><span class="codicon codicon-arrow-up"></span>2</span>
+        <span class="m sync badge"><span class="codicon codicon-arrow-up"></span>2</span>
         <span class="m changes"><span class="g-modified"><span class="codicon codicon-circle-filled"></span>3 modified</span><span class="g-new"><span class="codicon codicon-add"></span>1 new</span><span class="review"><span class="codicon codicon-diff"></span>Review</span></span>
       </div>
       <div class="space-body">
@@ -120,7 +120,7 @@
     </section>
     <section class="space st-idle">
       <div class="space-head"><span class="chev"><span class="codicon codicon-chevron-down"></span></span><span class="space-name">docs-site</span><span class="dots"><span class="dot st-idle"></span><span class="dot st-idle"></span></span><span class="icon-btn card-btn"><span class="codicon codicon-add"></span></span><span class="icon-btn card-btn"><span class="codicon codicon-git-branch-create"></span></span><span class="open-btn">Open</span></div>
-      <div class="space-meta"><span class="m branch"><span class="codicon codicon-git-branch"></span><span class="bn">main</span><span class="age">3d ago</span></span><span class="m muted"><span class="codicon codicon-check"></span>synced</span><span class="m clean"><span class="codicon codicon-pass"></span>clean</span></div>
+      <div class="space-meta"><span class="m branch"><span class="codicon codicon-git-branch"></span><span class="bn">main</span><span class="age">3d ago</span></span><span class="m muted badge"><span class="codicon codicon-check"></span>synced</span><span class="m clean"><span class="codicon codicon-pass"></span>clean</span></div>
     </section>
     <section class="space st-none">
       <div class="space-head"><span class="chev closed"><span class="codicon codicon-chevron-down"></span></span><span class="space-name">OUT-9656</span><span class="open-btn">Open</span></div>
@@ -165,7 +165,7 @@
     <dd>Collapses or expands the card without switching. A collapsed card shows one colored dot per agent.</dd>
     <dt>Colored bar on the left edge</dt>
     <dd>The most urgent agent in the space: orange blocked, green done, blue working. No bar when everything is idle.</dd>
-    <dt>Blue outline</dt>
+    <dt>Small ring after the name</dt>
     <dd>The space that is currently focused in Herdr (for example in your terminal).</dd>
     <dt>Hover the name</dt>
     <dd>Shows the space's folder.</dd>
@@ -182,9 +182,9 @@
   <table>
     <tr><th>Shows</th><th>Meaning</th></tr>
     <tr><td><span class="space-meta inline"><span class="m branch"><span class="codicon codicon-git-branch"></span><span class="bn">feat/auth</span><span class="age">2h ago</span></span></span></td><td>Current branch and how long ago the last commit was. Hover for the commit message. <span class="codicon codicon-repo-forked"></span> instead of the branch icon means a Herdr-managed git worktree.</td></tr>
-    <tr><td><span class="space-meta inline"><span class="m sync"><span class="codicon codicon-arrow-up"></span>2<span class="codicon codicon-arrow-down"></span>1</span></span></td><td>Commits to push (↑) and to pull (↓) relative to the upstream branch.</td></tr>
-    <tr><td><span class="space-meta inline"><span class="m muted"><span class="codicon codicon-check"></span>synced</span></span></td><td>Same commits as the upstream branch.</td></tr>
-    <tr><td><span class="space-meta inline"><span class="m muted"><span class="codicon codicon-cloud-upload"></span></span></span></td><td>No upstream: the branch doesn't track a remote branch: it was never pushed, or was pushed without <code>-u</code>.</td></tr>
+    <tr><td><span class="space-meta inline"><span class="m sync badge"><span class="codicon codicon-arrow-up"></span>2<span class="codicon codicon-arrow-down"></span>1</span></span></td><td>Commits to push (↑) and to pull (↓) relative to the upstream branch.</td></tr>
+    <tr><td><span class="space-meta inline"><span class="m muted badge"><span class="codicon codicon-check"></span>synced</span></span></td><td>Same commits as the upstream branch.</td></tr>
+    <tr><td><span class="space-meta inline"><span class="m muted badge"><span class="codicon codicon-cloud-upload"></span></span></span></td><td>Not pushed: the branch doesn't track a remote branch: it was never pushed, or was pushed without <code>-u</code>. Once it tracks one, this badge shows the commits to push and pull instead.</td></tr>
     <tr><td><span class="space-meta inline"><span class="m clean"><span class="codicon codicon-pass"></span>clean</span></span></td><td>No uncommitted changes.</td></tr>
     <tr><td><span class="space-meta inline"><span class="g-conflict"><span class="codicon codicon-warning"></span>1 conflict</span></span></td><td>Files with unresolved merge or rebase conflicts.</td></tr>
     <tr><td><span class="space-meta inline"><span class="g-staged"><span class="codicon codicon-circle-filled"></span>2 staged</span></span></td><td>Changes added to the index, ready to commit.</td></tr>
@@ -296,7 +296,7 @@
     <dt>Ringed row</dt><dd>The terminal tab you're in, in this window: a ring in the text color and a stronger fill,
       and the sidebar unfolds and scrolls to it when you move to another tab. While you're in a file instead, the last
       Herdr tab you were in keeps a faint ring.</dd>
-    <dt>Small blue dot after the name</dt><dd>The pane that is focused in Herdr.</dd> (that's Herdr's own focus, from the Herdr app, not the tab you're in here).
+    <dt>Small ring after the name</dt><dd>The pane that is focused in Herdr (that's Herdr's own focus, from the Herdr app, not the tab you're in here).</dd>
     <dt>Click the row</dt><dd>Opens the agent in a terminal tab (or brings its tab forward).</dd>
     <dt>Drag the row</dt><dd>Moves it up or down among its space's agents (shells move among the shells the same way; with the keyboard: <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>). The order is only the sidebar's: Herdr's tabs stay where they are. It's remembered per space; new panes go after the ones you placed, and after Herdr restarts (pane ids change) the rows go back to Herdr's order. Right-click the space → <b>Reset Row Order</b> to go back yourself.</dd>
     <dt><span class="codicon codicon-diff"></span> on hover</dt><dd><b>Review changes</b>: the changed files in the agent's folder, with diffs. Only shown when that folder has changes (or it's a worktree, whose review covers its branch's commits too).</dd>
@@ -367,7 +367,7 @@
   </div>
   <dl>
     <dt>Bars (5h, 7d)</dt>
-    <dd>The share of your plan's 5-hour and weekly limits used, and when each window resets (<b>↻</b>). Blue below 60%,
+    <dd>The share of your plan's 5-hour and weekly limits used, and when each window resets (<b>↻</b>). Grey below 60%,
       orange from 60%, red from 85%. <b>reset</b> means the window has started over since the agent last reported, so it's at 0%.</dd>
     <dt>live / as of</dt>
     <dd><b>live</b>: fetched from the provider just now. <b>as of …</b>: when the agent last reported the numbers; they update while you use it.</dd>

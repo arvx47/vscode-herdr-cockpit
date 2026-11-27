@@ -1,6 +1,6 @@
 // The Spaces section: "This window" / "Other spaces" (or one list), space cards with their git line, agents and
 // a foldable Shells group.
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { memo, useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import type { SpaceView, ViewState } from '../../src/sidebar/viewState';
 import { ago } from '../../src/util/format';
 import { post, postReorder, postShownSpaces, postSpaceOrder, useClock, type UiState } from './host';
@@ -9,7 +9,7 @@ import { FoldHeading, Icon, IconButton, menuContext, plural, pressable } from '.
 
 type Update = (change: (ui: UiState) => UiState) => void;
 
-/** Branch · last commit · upstream sync · working-tree state, which doubles as the space's Review button. */
+/** Branch · last commit · upstream sync (its own badge) · working-tree state, which doubles as the space's Review button. */
 function GitLine({ sp }: { sp: SpaceView }) {
   const commitAt = sp.git?.lastCommit?.at;
   const age = useClock((now) => {
@@ -43,9 +43,9 @@ function GitLine({ sp }: { sp: SpaceView }) {
   if (g.detached) {
     sync = null;
   } else if (!g.upstream) {
-    // Just the icon: most local branches have no upstream, and the words on every card were noise.
+    // Just the icon (in its badge): most local branches have no upstream, and the words on every card were noise.
     sync = (
-      <span className="m muted" role="img" aria-label="No upstream" title="No upstream: this branch doesn't track a remote branch (never pushed, or pushed without -u)">
+      <span className="m muted badge" role="img" aria-label="No upstream" title="No upstream: this branch doesn't track a remote branch (never pushed, or pushed without -u)">
         <Icon name="cloud-upload" />
       </span>
     );
@@ -58,7 +58,7 @@ function GitLine({ sp }: { sp: SpaceView }) {
       parts.push(`${plural(g.behind, 'commit')} to pull`);
     }
     sync = (
-      <span className="m sync" title={`${parts.join(', ')} (${g.upstream})`}>
+      <span className="m sync badge" title={`${parts.join(', ')} (${g.upstream})`}>
         {!!g.ahead && <Icon name="arrow-up" />}
         {!!g.ahead && g.ahead}
         {!!g.behind && <Icon name="arrow-down" />}
@@ -67,7 +67,7 @@ function GitLine({ sp }: { sp: SpaceView }) {
     );
   } else {
     sync = (
-      <span className="m muted" title={`Up to date with ${g.upstream}`}>
+      <span className="m muted badge" title={`Up to date with ${g.upstream}`}>
         <Icon name="check" />
         synced
       </span>
@@ -151,9 +151,10 @@ function GitLine({ sp }: { sp: SpaceView }) {
 }
 
 /** Moving items within one list (`ids` in the order they show); `save` gets the list's new order. */
-function listReorder(group: string, ids: string[], save: (ids: string[]) => void): Reorder {
+function listReorder(group: string, ids: string[], save: (ids: string[]) => void, also: string[] = []): Reorder {
   return {
     group,
+    key: `${group}:${ids.join(' ')}|${also.join(' ')}`,
     move(id, target, after) {
       const rest = ids.filter((x) => x !== id);
       let at = rest.indexOf(target);
@@ -196,6 +197,8 @@ function reorderOf(sp: SpaceView, list: 'agents' | 'shells'): Reorder | undefine
       }
       postReorder(sp.id, order);
     },
+    // The other list goes into what's saved too: a change there is a new Reorder.
+    [...sp.agents, ...sp.shells].map((p) => p.id),
   );
 }
 
@@ -304,7 +307,7 @@ interface CardProps {
   spacesReordered: boolean;
 }
 
-function SpaceCard({ sp, ui, update, showShells, worktrees, reorder, spacesReordered }: CardProps) {
+function SpaceCardView({ sp, ui, update, showShells, worktrees, reorder, spacesReordered }: CardProps) {
   const drag = useDragMove(sp.id, reorder);
   // New worktree, when the driver makes worktree spaces.
   const repo = !!sp.git && worktrees;
@@ -444,6 +447,19 @@ function SpaceCard({ sp, ui, update, showShells, worktrees, reorder, spacesReord
     </section>
   );
 }
+
+/** A card redraws only when its space, the sidebar's fold state or its section's order changed (see sameRow in Rows.tsx). */
+const SpaceCard = memo(
+  SpaceCardView,
+  (a: CardProps, b: CardProps) =>
+    a.sp === b.sp &&
+    a.ui === b.ui &&
+    a.update === b.update &&
+    a.showShells === b.showShells &&
+    a.worktrees === b.worktrees &&
+    a.spacesReordered === b.spacesReordered &&
+    a.reorder?.key === b.reorder?.key,
+);
 
 function NoSpaceCard({ name, canAdd }: { name: string; canAdd: boolean }) {
   return (
