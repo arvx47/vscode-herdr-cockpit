@@ -55,7 +55,7 @@ rejects('/file', 'path=/a.ts&line=-1', /invalid line/);
 rejects('/file', `path=${encodeURIComponent('//host/share/x')}`, /local/);
 rejects('/file', `path=${encodeURIComponent('\\\\host\\share\\x')}`, /local/);
 rejects('/run', 'cmd=ls', /unknown link "run"/);
-rejects('/open', `v=${LINK_VERSION + 1}`, /newer Herdr Cockpit/);
+rejects('/open', `v=${LINK_VERSION + 1}`, /newer Herdr Workspaces/);
 assert.strictEqual(parseLink('/file', `path=${encodeURIComponent('/repo/../etc/x')}`).kind === 'file' && (parseLink('/file', `path=${encodeURIComponent('/repo/../etc/x')}`) as any).path, '/etc/x', 'normalized');
 console.log('✓ links parsed and validated (ids, session, absolute file paths, unknown actions, newer versions)');
 
@@ -101,7 +101,7 @@ assert.strictEqual(editorCli(path.join(linux, 'resources', 'app'), 'code'), path
 assert.strictEqual(editorCli(path.join(home, 'nowhere'), 'code'), undefined);
 assert.strictEqual(editorCli(mac, '../../evil'), path.join(mac, 'bin', 'code'), 'odd names ignored');
 
-const rec = { name: 'Cursor', scheme: 'cursor', cli: '/x/cursor', extensionId: 'sriharirao.herdr-cockpit', extensionVersion: '1.0.0', linkVersion: 1, platform: 'darwin', updated: 1 };
+const rec = { name: 'Cursor', scheme: 'cursor', cli: '/x/cursor', extensionId: 'arvx47.herdr-workspaces', extensionVersion: '1.0.0', linkVersion: 1, platform: 'darwin', updated: 1 };
 writeEditorRecord(rec, home);
 writeEditorRecord({ ...rec, scheme: '../evil' }, home);
 assert.deepStrictEqual(readEditorRecords(home), [rec], 'one valid record; a bad scheme is never written');

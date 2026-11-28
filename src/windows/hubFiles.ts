@@ -1,5 +1,5 @@
 // Files under ~/.herdr-cockpit that the extension shares with the Herdr plugin (plugin/), and the deep links the
-// plugin opens. No vscode imports. (Before the rename to Herdr Cockpit, from Herdr Hub, this was ~/.herdr-hub: its
+// plugin opens. No vscode imports. (Before the rename to Herdr Workspaces, from Herdr Hub, this was ~/.herdr-hub: its
 // workspace is still recognized as the Cockpit window, see legacyHubWorkspaceFile.)
 //
 //   herdr-cockpit.code-workspace   the Cockpit window's workspace (folder slot 0 = ~/.herdr-cockpit)
@@ -26,7 +26,7 @@ export const LINK_VERSION = 1;
 export const hubDir = (home = os.homedir()) => path.join(home, '.herdr-cockpit');
 export const hubWorkspaceFile = (home?: string) => path.join(hubDir(home), 'herdr-cockpit.code-workspace');
 /** The hub workspace from before the rename (Herdr Hub): a window restored with it is still the Cockpit window. */
-/** The name before the rename to Herdr Cockpit, for the legacy paths below. */
+/** The name before the rename to Herdr Workspaces, for the legacy paths below. */
 export const LEGACY_NAME = ['herdr', 'hub'].join('-');
 export const legacyHubWorkspaceFile = (home = os.homedir()) => path.join(home, `.${LEGACY_NAME}`, `${LEGACY_NAME}.code-workspace`);
 
@@ -146,7 +146,7 @@ export function hubOpen(scheme: string, home?: string, now = Date.now()): boolea
 
 export type OfferHubSetting = 'emptyWindows' | 'allWindows' | 'never';
 
-/** Whether to ask "Open Herdr Cockpit here?" when a window opens (herdr.offerHubOnStartup). */
+/** Whether to ask "Open Herdr Workspaces here?" when a window opens (herdr.offerHubOnStartup). */
 export function shouldOfferHub(w: { mode: OfferHubSetting; isHub: boolean; hasFolder: boolean; herdrInstalled: boolean; hubOpenElsewhere: boolean }): boolean {
   if (w.mode === 'never' || w.isHub || !w.herdrInstalled || w.hubOpenElsewhere) return false;
   return w.mode === 'allWindows' || !w.hasFolder;

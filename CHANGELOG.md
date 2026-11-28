@@ -1,9 +1,13 @@
 # Changelog
 
-Herdr Cockpit (the editor extension) and its Herdr plugin (`plugin/`) are released together from this repository.
+Herdr Workspaces (the editor extension) and its Herdr plugin (`plugin/`) are released together from this repository.
 Versions up to 0.1.2 were published as **Herdr Hub** (`sriharirao.herdr-hub`).
 
-## Unreleased
+From 0.4.0 this fork is published as **Herdr Workspaces** (`arvx47.herdr-workspaces`), separately from upstream Herdr Cockpit (`sriharirao.herdr-cockpit`, 0.2.x).
+
+## 0.4.0
+
+- **Published as Herdr Workspaces** (`arvx47.herdr-workspaces`), with its Herdr plugin `arvx47.vscode-herdr-workspaces`. Uninstall Herdr Cockpit and its plugin (`herdr plugin uninstall sriharirao.vscode-herdr-cockpit`) first: both use the same commands and settings. Settings, the `~/.herdr-cockpit` folder and the Cockpit window carry over.
 
 - **Agent tabs say which agent and which session**: `Claude: Fix login`, `Claude (work): OUT-123`, or just `Claude (work)` until the session has a title. Shell tabs keep `Herdr: Tab 2`. Names no longer carry the number Herdr adds to keep its agent names unique (`Claude 2`).
 - **Sidebar rows name the agent** next to a session's title, in grey (`Fix login  Claude (work)`), so you can tell accounts apart.

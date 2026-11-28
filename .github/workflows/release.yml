@@ -31,9 +31,9 @@ jobs:
           npm test
       - name: Package
         run: |
-          npx vsce package --out "herdr-cockpit-${GITHUB_REF_NAME#v}.vsix"
-          # A stable name too: the Herdr plugin installs releases/latest/download/herdr-cockpit.vsix.
-          cp "herdr-cockpit-${GITHUB_REF_NAME#v}.vsix" herdr-cockpit.vsix
+          npx vsce package --out "herdr-workspaces-${GITHUB_REF_NAME#v}.vsix"
+          # A stable name too: the Herdr plugin installs releases/latest/download/herdr-workspaces.vsix.
+          cp "herdr-workspaces-${GITHUB_REF_NAME#v}.vsix" herdr-workspaces.vsix
       - uses: actions/upload-artifact@v6
         with:
           name: vsix
@@ -42,11 +42,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          files=(herdr-cockpit.vsix "herdr-cockpit-${GITHUB_REF_NAME#v}.vsix")
+          files=(herdr-workspaces.vsix "herdr-workspaces-${GITHUB_REF_NAME#v}.vsix")
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "${files[@]}" --title "Herdr Cockpit ${GITHUB_REF_NAME}" --notes-file CHANGELOG.md
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --title "Herdr Workspaces ${GITHUB_REF_NAME}" --notes-file CHANGELOG.md
           fi
 
   # VS Code Marketplace, signed in with Microsoft Entra ID (no stored token): GitHub's OIDC token is exchanged
@@ -74,7 +74,7 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           allow-no-subscriptions: true
       - name: Publish to the VS Code Marketplace
-        run: npx --yes @vscode/vsce@3.9.2 publish --azure-credential --skip-duplicate --packagePath herdr-cockpit.vsix
+        run: npx --yes @vscode/vsce@3.9.2 publish --azure-credential --skip-duplicate --packagePath herdr-workspaces.vsix
 
   # Open VSX (Cursor, Kiro, Positron). With the repository variable OVSX_TRUSTED_PUBLISHING = true it uses Open VSX
   # Trusted Publishing: this workflow's GitHub OIDC token is exchanged for a 5-minute token for this one extension,
@@ -99,9 +99,9 @@ jobs:
         run: |
           if [ "$TRUSTED" = "true" ]; then
             # A token would take precedence over trusted publishing: leave it out.
-            env -u OVSX_PAT npx --yes ovsx@1.2.0 publish herdr-cockpit.vsix --trusted-publishing --skip-duplicate
+            env -u OVSX_PAT npx --yes ovsx@1.2.0 publish herdr-workspaces.vsix --trusted-publishing --skip-duplicate
           elif [ -n "$OVSX_PAT" ]; then
-            npx --yes ovsx@1.2.0 publish herdr-cockpit.vsix --skip-duplicate
+            npx --yes ovsx@1.2.0 publish herdr-workspaces.vsix --skip-duplicate
           else
             echo "Open VSX publishing isn't set up (see RELEASING.md): skipping"
           fi

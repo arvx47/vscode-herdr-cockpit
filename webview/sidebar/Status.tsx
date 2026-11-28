@@ -192,7 +192,7 @@ export function Banner({ state }: { state: ViewState }) {
   return null;
 }
 
-/** Herdr Cockpit's version, and Herdr's while connected (or the driver's name, when it isn't Herdr). */
+/** Herdr Workspaces's version, and Herdr's while connected (or the driver's name, when it isn't Herdr). */
 export function Versions({ state }: { state: ViewState }) {
   const v = state.versions;
   if (!v) {

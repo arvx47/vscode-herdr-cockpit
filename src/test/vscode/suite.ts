@@ -33,7 +33,7 @@ async function until(what: string, ok: () => boolean | Promise<boolean>, ms = 15
   throw new Error(`timed out waiting for: ${what}`);
 }
 const hubStatus = () => JSON.parse(fs.readFileSync(path.join(os.homedir(), '.herdr-cockpit', 'status', `${vscode.env.uriScheme}.json`), 'utf8'));
-/** Herdr Cockpit's tabs: drawn by the extension (a pty), never a shell process. */
+/** Herdr Workspaces's tabs: drawn by the extension (a pty), never a shell process. */
 const ours = () => vscode.window.terminals.filter((t) => 'pty' in (t.creationOptions as object));
 const step = (s: string) => console.log(`[herdr-cockpit test] ${s}`);
 
@@ -62,7 +62,7 @@ export async function run(): Promise<void> {
 }
 
 async function steps(): Promise<void> {
-  await vscode.extensions.getExtension('sriharirao.herdr-cockpit')!.activate();
+  await vscode.extensions.getExtension('arvx47.herdr-workspaces')!.activate();
   assert.strictEqual(vscode.workspace.workspaceFile?.fsPath, path.join(os.homedir(), '.herdr-cockpit', 'herdr-cockpit.code-workspace'), 'runs in the Cockpit window');
   await until('connected to Herdr', () => hubStatus().connected === true);
   step('connected');

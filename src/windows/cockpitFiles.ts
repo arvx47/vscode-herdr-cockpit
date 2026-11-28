@@ -43,7 +43,7 @@ export class CockpitFiles implements vscode.Disposable {
     this.heartbeat = setInterval(() => this.writeNow(), 30_000);
   }
 
-  /** Tell the Herdr plugin this editor has Herdr Cockpit, and how to start it from a terminal. */
+  /** Tell the Herdr plugin this editor has Herdr Workspaces, and how to start it from a terminal. */
   private writeEditorRecord() {
     try {
       let applicationName: string | undefined;

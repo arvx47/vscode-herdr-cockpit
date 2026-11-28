@@ -1,5 +1,5 @@
 #!/bin/sh
-# Herdr Cockpit plugin. POSIX sh on macOS and Linux; needs only Herdr's CLI and standard tools (sed, awk).
+# Herdr Workspaces plugin. POSIX sh on macOS and Linux; needs only Herdr's CLI and standard tools (sed, awk).
 #
 #   herdr-cockpit.sh open          open the focused space (and pane) in the editor   (action)
 #   herdr-cockpit.sh open-file     open the selected path[:line[:col]] in the editor (action)
@@ -9,18 +9,18 @@
 #   herdr-cockpit.sh status        Cockpit window status                                 (popup)
 #   herdr-cockpit.sh on-status     pane.agent_status_changed hook                    (event)
 #
-# The editor side is the Herdr Cockpit extension. They talk through deep links,
-# <scheme>://sriharirao.herdr-cockpit/<action>?..., which the editor's own command line opens
+# The editor side is the Herdr Workspaces extension. They talk through deep links,
+# <scheme>://arvx47.herdr-workspaces/<action>?..., which the editor's own command line opens
 # (`<cli> --open-url`), and files the extension keeps in ~/.herdr-cockpit:
 #   editors/<scheme>.json   editors that have the extension, with their command line
 #   status/<scheme>.json    the Cockpit window's live state
 # Links only ever name a space, a pane or a file; the extension validates them again.
 set -u
 
-PLUGIN_ID=sriharirao.vscode-herdr-cockpit
-EXT_ID=sriharirao.herdr-cockpit
+PLUGIN_ID=arvx47.vscode-herdr-workspaces
+EXT_ID=arvx47.herdr-workspaces
 LINK_VERSION=1
-VSIX_URL=https://github.com/sriharirao92/vscode-herdr-cockpit/releases/latest/download/herdr-cockpit.vsix
+VSIX_URL=https://github.com/arvx47/vscode-herdr-cockpit/releases/latest/download/herdr-workspaces.vsix
 HERDR=${HERDR_BIN_PATH:-herdr}
 HUB_DIR=${HERDR_COCKPIT_DIR:-$HOME/.herdr-cockpit}
 CONFIG_DIR=${HERDR_PLUGIN_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/herdr/plugins/config/$PLUGIN_ID}
@@ -35,7 +35,7 @@ say() { printf '%s\n' "$*"; }
 
 # A message the user sees: a Herdr notification (actions have no terminal), and the plugin log.
 notify() {
-  "$HERDR" notification show "Herdr Cockpit" --body "$1" >/dev/null 2>&1 || true
+  "$HERDR" notification show "Herdr Workspaces" --body "$1" >/dev/null 2>&1 || true
   say "$1" >&2
 }
 
@@ -83,7 +83,7 @@ config_get() {
 }
 config_set() {
   mkdir -p "$CONFIG_DIR"
-  [ -f "$CONFIG" ] || printf '# Herdr Cockpit plugin settings. See the plugin README.\n' >"$CONFIG"
+  [ -f "$CONFIG" ] || printf '# Herdr Workspaces plugin settings. See the plugin README.\n' >"$CONFIG"
   tmp=$CONFIG.tmp.$$
   grep -v -E "^[[:space:]]*$1[[:space:]]*=" "$CONFIG" >"$tmp" || true
   printf '%s = "%s"\n' "$1" "$2" >>"$tmp"
@@ -174,10 +174,10 @@ choose_editor() {
 
 # open_link SCHEME ACTION QUERY: hand the link to the editor's command line (it starts the editor if needed).
 open_link() {
-  cli=$(find_cli "$1") || { notify "Can't find $(editor_name "$1")'s command line. Run Herdr Cockpit: Set up editor."; return 1; }
+  cli=$(find_cli "$1") || { notify "Can't find $(editor_name "$1")'s command line. Run Herdr Workspaces: Set up editor."; return 1; }
   lv=$(ext_link_version "$1")
   if [ -n "$lv" ] && [ "$lv" -lt "$LINK_VERSION" ]; then
-    notify "Update the Herdr Cockpit extension in $(editor_name "$1"): this plugin needs a newer one."
+    notify "Update the Herdr Workspaces extension in $(editor_name "$1"): this plugin needs a newer one."
     return 1
   fi
   url="$1://$EXT_ID/$2?v=$LINK_VERSION$3$(q session "$(session_name)")"
@@ -292,7 +292,7 @@ age() { # seconds since a ms timestamp
 }
 
 cmd_status() {
-  say "Herdr Cockpit"
+  say "Herdr Workspaces"
   say ""
   default=$(choose_editor 2>/dev/null) || default=
   found=0
@@ -316,7 +316,7 @@ cmd_status() {
     fi
   done
   if [ "$found" = 0 ]; then
-    say "  No editor has the Herdr Cockpit extension yet. Run Herdr Cockpit: Set up editor."
+    say "  No editor has the Herdr Workspaces extension yet. Run Herdr Workspaces: Set up editor."
   fi
   sess=$(session_name)
   say ""
@@ -325,7 +325,7 @@ cmd_status() {
 }
 
 install_extension() { # install_extension CLI NAME
-  say "Installing Herdr Cockpit in $2..."
+  say "Installing Herdr Workspaces in $2..."
   if (unset VSCODE_IPC_HOOK_CLI ELECTRON_RUN_AS_NODE; "$1" --install-extension "$EXT_ID") 2>&1 | tail -n 2 && cli_has_extension "$1"; then
     return 0
   fi
@@ -370,7 +370,7 @@ offer_key() {
 }
 
 cmd_setup() {
-  say "Herdr Cockpit setup"
+  say "Herdr Workspaces setup"
   say "================"
   say ""
   editors=$(list_editors)
@@ -380,7 +380,7 @@ cmd_setup() {
       host=$(config_get ssh_host "$(hostname 2>/dev/null)")
       say ""
       say "Herdr runs on a server? Open it from your own computer with Remote-SSH, then install"
-      say "Herdr Cockpit there and run \"Herdr Cockpit: Set Up Cockpit Window\":"
+      say "Herdr Workspaces there and run \"Herdr Workspaces: Set Up Cockpit Window\":"
       say ""
       say "    code --remote ssh-remote+$host $HOME"
       say ""
@@ -405,7 +405,7 @@ cmd_setup() {
     s=${line%%|*}
     v=$(ext_version "$s")
     [ "$s" = "$current" ] && default_i=$i
-    say "  $i) $(editor_name "$s")${v:+   Herdr Cockpit $v}"
+    say "  $i) $(editor_name "$s")${v:+   Herdr Workspaces $v}"
   done
   IFS=$old_ifs
   pick=$(ask "Use which editor? [$default_i]" "$default_i")
@@ -420,21 +420,21 @@ cmd_setup() {
   config_set editor "$s"
   say ""
   if [ -z "$(ext_version "$s")" ] && ! cli_has_extension "$cli"; then
-    case $(ask "Herdr Cockpit isn't installed in $(editor_name "$s"). Install it now? [Y/n]" y) in
+    case $(ask "Herdr Workspaces isn't installed in $(editor_name "$s"). Install it now? [Y/n]" y) in
     n | N | no)
-      say "Skipped. Install \"Herdr Cockpit\" from the extensions view, then run this again."
+      say "Skipped. Install \"Herdr Workspaces\" from the extensions view, then run this again."
       pause
       return 0
       ;;
     esac
     if ! install_extension "$cli" "$(editor_name "$s")"; then
-      say "Couldn't install it. Install \"Herdr Cockpit\" from $(editor_name "$s")'s extensions view."
+      say "Couldn't install it. Install \"Herdr Workspaces\" from $(editor_name "$s")'s extensions view."
       pause
       return 0
     fi
     say "Installed."
   else
-    say "$(editor_name "$s") has Herdr Cockpit."
+    say "$(editor_name "$s") has Herdr Workspaces."
   fi
   say ""
   say "Keyboard shortcuts in Herdr (prefix is ctrl+b by default):"

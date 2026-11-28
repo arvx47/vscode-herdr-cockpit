@@ -1,4 +1,4 @@
-// The notifications Herdr Cockpit shows: an agent that needs you (one window of all those running it shows it),
+// The notifications Herdr Workspaces shows: an agent that needs you (one window of all those running it shows it),
 // Herdr going away, and panes another client took over. The wording is notices.ts (unit-tested). Moved out of
 // extension.ts's activate().
 import * as vscode from 'vscode';

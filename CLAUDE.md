@@ -1,4 +1,4 @@
-# Herdr Cockpit — VS Code extension (formerly Herdr Hub)
+# Herdr Workspaces — VS Code extension (fork of Herdr Cockpit, formerly Herdr Hub)
 
 ## What this is
 A VS Code extension that brings [Herdr](https://herdr.dev) (a terminal-native multiplexer for AI coding agents)
@@ -165,7 +165,8 @@ After upgrading Herdr: `npm run gen:types`, fix compile errors, and save a new `
 8. Support named sessions and remote machines (`herdr --remote`) via the `herdr.socketPath` setting or a session picker.
 9. ~~ESLint, CI, repository URL~~ (done). The extension itself is plain `tsc` output (its one runtime dependency, `@xterm/headless`, ships in node_modules); only the sidebar webview is bundled (esbuild, see `webview/sidebar`).
 
-## Name (renamed 2026-10-08)
+## Name (renamed 2026-10-08; published as Herdr Workspaces from 0.4.0, 2026-11-28)
+- **Herdr Workspaces** (0.4.0, 2026-11-28): this repo is the user's fork `arvx47/vscode-herdr-cockpit` of upstream `sriharirao92/vscode-herdr-cockpit` (read-only for the user; upstream stays at 0.2.x as `sriharirao.herdr-cockpit`). The fork publishes as display name "Herdr Workspaces", ID `arvx47.herdr-workspaces` (publisher `arvx47`), Herdr plugin `arvx47.vscode-herdr-workspaces` ("Herdr Workspaces for VS Code"), vsix `herdr-workspaces.vsix`. Kept on purpose: `herdr.*` command/setting ids, `~/.herdr-cockpit`, the "Cockpit window" wording, the OSC `herdr-cockpit` tag, `plugin/herdr-cockpit.sh`. Both extensions can't be installed at once (same command ids). The notes below about `sriharirao` describe upstream.
 - **Herdr Cockpit**: extension display name "Herdr Cockpit", ID `sriharirao.herdr-cockpit` (new Marketplace listing from 0.2.0; 0.1.0–0.1.2 were published as `sriharirao.herdr-hub` "Herdr Hub", to be removed). Herdr plugin: ID `sriharirao.vscode-herdr-cockpit`, name "Herdr Cockpit for VS Code". Repo `sriharirao92/vscode-herdr-cockpit`. The "hub window" is the **Cockpit window** in all user-facing text; code identifiers (`isHubWindow`, `hubDir`, `herdr.hubWindow` setting, `HUB_*` plugin env) keep "hub".
 - Why: Herdr's own plugin index (https://assets.herdr.dev/plugins/index.json) already had a plugin named "Herdr Hub" (`gjermundgaraba.herdr-hub`) and a repo `alex-devdone/herdr-hub`; the original name check missed it. Check that index (plus Marketplace and Open VSX) before naming anything. Microsoft's brand rules: a display name can't contain "VS Code" except as "X for VS Code"; IDs may start with `vscode-`.
 - Migration: data dir `~/.herdr-cockpit` (`hubDir`); `legacyHubWorkspaceFile()` (~/.herdr-hub/herdr-hub.code-workspace) still counts as the Cockpit window; Claude capture is read from the newer of `~/.herdr-cockpit/claude-usage.json` and the legacy `~/.herdr-hub/claude-usage.json` (an existing status line keeps writing there). Settings and command IDs (`herdr.*`) unchanged.

@@ -1,51 +1,51 @@
-# Herdr Cockpit: open what you're looking at in Herdr in VS Code, Cursor, Kiro or Positron, with the Herdr Cockpit
+# Herdr Workspaces: open what you're looking at in Herdr in VS Code, Cursor, Kiro or Positron, with the Herdr Workspaces
 # extension showing your spaces, agents and shells.
 #
-#   herdr plugin install sriharirao92/vscode-herdr-cockpit/plugin
+#   herdr plugin install arvx47/vscode-herdr-cockpit/plugin
 #
 # Everything is one POSIX shell script (herdr-cockpit.sh): no build step, no runtime to install.
-id = "sriharirao.vscode-herdr-cockpit"
-name = "Herdr Cockpit for VS Code"
-version = "0.2.1"
-# Tested with herdr 0.9.1 and 0.9.3 (protocol 22), the protocol the Herdr Cockpit extension speaks.
+id = "arvx47.vscode-herdr-workspaces"
+name = "Herdr Workspaces for VS Code"
+version = "0.3.0"
+# Tested with herdr 0.9.1 and 0.9.3 (protocol 22), the protocol the Herdr Workspaces extension speaks.
 min_herdr_version = "0.9.1"
 platforms = ["macos", "linux"]
-description = "Work on your Herdr spaces in one VS Code window (or Cursor, Kiro, Positron) with the Herdr Cockpit extension: files, git review, diffs and every editor extension next to your agents, plus Claude Code, Codex and Kiro usage. Opens the space or pane you're on, and selected file:line paths."
+description = "Work on your Herdr spaces in one VS Code window (or Cursor, Kiro, Positron) with the Herdr Workspaces extension: files, git review, diffs and every editor extension next to your agents, plus Claude Code, Codex and Kiro usage. Opens the space or pane you're on, and selected file:line paths."
 
 [[actions]]
 id = "open"
-title = "Herdr Cockpit: Open in editor"
+title = "Herdr Workspaces: Open in editor"
 contexts = ["global", "workspace", "tab", "pane"]
 command = ["sh", "herdr-cockpit.sh", "open"]
 
 [[actions]]
 id = "open-file"
-title = "Herdr Cockpit: Open selected file in editor"
+title = "Herdr Workspaces: Open selected file in editor"
 contexts = ["selection", "pane"]
 command = ["sh", "herdr-cockpit.sh", "open-file"]
 
 [[actions]]
 id = "review"
-title = "Herdr Cockpit: Review changes in editor"
+title = "Herdr Workspaces: Review changes in editor"
 contexts = ["workspace", "pane"]
 command = ["sh", "herdr-cockpit.sh", "review"]
 
 [[actions]]
 id = "status"
-title = "Herdr Cockpit: Status"
+title = "Herdr Workspaces: Status"
 contexts = ["global", "workspace", "tab", "pane"]
 command = ["sh", "herdr-cockpit.sh", "popup", "status"]
 
 [[actions]]
 id = "setup"
-title = "Herdr Cockpit: Set up editor"
+title = "Herdr Workspaces: Set up editor"
 contexts = ["global", "workspace", "tab", "pane"]
 command = ["sh", "herdr-cockpit.sh", "popup", "setup"]
 
 # Interactive screens. Popups get no HERDR_PANE_ID, so actions pass what they need with --env.
 [[panes]]
 id = "setup"
-title = "Herdr Cockpit setup"
+title = "Herdr Workspaces setup"
 placement = "popup"
 width = "80%"
 height = "80%"
@@ -53,7 +53,7 @@ command = ["sh", "-c", "exec sh \"$HERDR_PLUGIN_ROOT/herdr-cockpit.sh\" setup"]
 
 [[panes]]
 id = "status"
-title = "Herdr Cockpit status"
+title = "Herdr Workspaces status"
 placement = "popup"
 width = "80%"
 height = 20

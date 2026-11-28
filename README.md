@@ -1,12 +1,12 @@
-# Herdr Cockpit
+# Herdr Workspaces
 
 Run your [Herdr](https://herdr.dev) agents and do everything around them in **one VS Code window**.
 
-Herdr keeps your coding agents (Claude Code, Codex, Kiro, Cursor Agent, Copilot, Gemini and more) running in its terminal multiplexer. Herdr Cockpit brings its spaces, agents and shells into VS Code, so the editor around them is the real one.
+Herdr keeps your coding agents (Claude Code, Codex, Kiro, Cursor Agent, Copilot, Gemini and more) running in its terminal multiplexer. Herdr Workspaces brings its spaces, agents and shells into VS Code, so the editor around them is the real one.
 
-![Herdr Cockpit: a Herdr space in VS Code, with its agents as terminal tabs, the files they changed, and the Herdr Cockpit sidebar on the right](docs/images/vscode.png)
+![Herdr Workspaces: a Herdr space in VS Code, with its agents as terminal tabs, the files they changed, and the Herdr Workspaces sidebar on the right](docs/images/vscode.png)
 
-## Why Herdr Cockpit
+## Why Herdr Workspaces
 
 - **One window instead of a stack of plugins and windows.** No need to add separate Herdr plugins for a file explorer, a web UI or a git reviewer, or to juggle a terminal and several VS Code windows. Switch a space and its folder, files, Source Control, diffs and every agent and shell (as terminal tabs) are right there.
 - **Everything VS Code can do, next to your agents.** Your extensions, language servers, debuggers, notebooks, Markdown preview, image and PDF viewers, and side-by-side diffs work on the files your agents are changing.
@@ -15,15 +15,17 @@ Herdr keeps your coding agents (Claude Code, Codex, Kiro, Cursor Agent, Copilot,
 
 **From Herdr's terminal to VS Code in one keystroke.** The companion [Herdr plugin](#the-herdr-plugin) opens the space you're on, with its folder and every agent and shell as a tab:
 
-![The same Herdr space, in Herdr's terminal and in VS Code. The Herdr Cockpit plugin's Open in editor key (ctrl+b, then shift+E) takes you from one to the other](docs/images/terminal-to-vscode.png)
+![The same Herdr space, in Herdr's terminal and in VS Code. The Herdr Workspaces plugin's Open in editor key (ctrl+b, then shift+E) takes you from one to the other](docs/images/terminal-to-vscode.png)
 
 **The sidebar** shows what every agent is doing, what each agent's plan has left, who is waiting for you, and each space's git state:
 
-![The Herdr Cockpit sidebar: agent counters, this window's space and the other spaces with their branch and changes, blocked and done agents framed with the end of their screen, and usage for Claude Code, Codex and Kiro](docs/images/sidebar.png)
+![The Herdr Workspaces sidebar: agent counters, this window's space and the other spaces with their branch and changes, blocked and done agents framed with the end of their screen, and usage for Claude Code, Codex and Kiro](docs/images/sidebar.png)
 
 <sub>Images from a demo session (`docs/screenshots`): real Herdr and the real sidebar, with made-up repos, agent screens and usage numbers.</sub>
 
 Works in **VS Code, Cursor, Kiro and Positron** on **macOS and Linux**. A community project, not affiliated with Herdr.
+
+Herdr Workspaces started as a fork of [Herdr Cockpit](https://github.com/sriharirao92/vscode-herdr-cockpit) by sriharirao, and is published separately. If you have Herdr Cockpit installed, uninstall it first: both use the same commands and settings.
 
 ## Features
 
@@ -38,26 +40,26 @@ Works in **VS Code, Cursor, Kiro and Positron** on **macOS and Linux**. A commun
 
 ## Requirements
 
-- Herdr 0.9 (socket protocol 22; tested with 0.9.1), running on the same machine as the extension. A newer protocol shows an "incompatible" screen until Herdr Cockpit is updated. With Remote-SSH, the extension runs on the server next to Herdr.
+- Herdr 0.9 (socket protocol 22; tested with 0.9.1), running on the same machine as the extension. A newer protocol shows an "incompatible" screen until Herdr Workspaces is updated. With Remote-SSH, the extension runs on the server next to Herdr.
 - macOS or Linux.
 
 ## Get started
 
-1. Install **Herdr Cockpit** from the Extensions view (VS Code Marketplace; Open VSX for Cursor, Kiro and Positron), or download the `.vsix` from [Releases](https://github.com/sriharirao92/vscode-herdr-cockpit/releases) and run `code --install-extension herdr-cockpit.vsix` (or `cursor`, `kiro`, `positron`).
+1. Install **Herdr Workspaces** from the Extensions view (VS Code Marketplace; Open VSX for Cursor, Kiro and Positron), or download the `.vsix` from [Releases](https://github.com/arvx47/vscode-herdr-cockpit/releases) and run `code --install-extension herdr-workspaces.vsix` (or `cursor`, `kiro`, `positron`).
 2. Run Herdr as usual, or click **Start Herdr** in the sidebar.
-3. Run **Herdr Cockpit: Open Cockpit Window**. The Cockpit window's first folder (`~/.herdr-cockpit`) never changes, so switching spaces never restarts your extensions.
+3. Run **Herdr Workspaces: Open Cockpit Window**. The Cockpit window's first folder (`~/.herdr-cockpit`) never changes, so switching spaces never restarts your extensions.
 4. Click an agent or shell in a space (or right-click the space and pick **Switch to Space** to open all of its panes).
 
-The **Get started with Herdr Cockpit** walkthrough covers the same steps (Command Palette: **Welcome: Open Walkthrough…**).
+The **Get started with Herdr Workspaces** walkthrough covers the same steps (Command Palette: **Welcome: Open Walkthrough…**).
 
-**Can't see the sidebar?** In Cursor the activity bar is a row of icons across the top of the sidebar, and Herdr Cockpit may be behind the **⌄** arrow at its end. The Command Palette always works: **Herdr Cockpit: Focus on Spaces & Agents View**.
+**Can't see the sidebar?** In Cursor the activity bar is a row of icons across the top of the sidebar, and Herdr Workspaces may be behind the **⌄** arrow at its end. The Command Palette always works: **Herdr Workspaces: Focus on Spaces & Agents View**.
 
 ## The Herdr plugin
 
 Working in Herdr's terminal? The companion plugin jumps from Herdr to the editor:
 
 ```bash
-herdr plugin install sriharirao92/vscode-herdr-cockpit/plugin
+herdr plugin install arvx47/vscode-herdr-cockpit/plugin
 ```
 
 - **Open in editor**: the space and pane you're on, in the Cockpit window.
@@ -75,13 +77,13 @@ All settings start with `herdr.`; the guide (`?` in the sidebar) lists them. Mos
 | `herdr.terminalLocation` | `editor`, `editorSplit` (agents left, shells right) or `panel` |
 | `herdr.autoAttach` | Which panes open as tabs when switching spaces: `all`, `agents` or `none` |
 | `herdr.closeTabInHerdr` | Closing a tab's X closes it in Herdr: `never` (default: only the tab closes), `ask` (idle shells close at once; agents and busy shells ask), `always` |
-| `herdr.offerHubOnStartup` | Offer to open Herdr Cockpit when a window opens: `emptyWindows` (default), `allWindows`, `never` |
+| `herdr.offerHubOnStartup` | Offer to open Herdr Workspaces when a window opens: `emptyWindows` (default), `allWindows`, `never` |
 | `herdr.startServer` | Start Herdr when the Cockpit window opens: `ask`, `always`, `never` |
-| `herdr.binaryPath`, `herdr.socketPath` | A herdr binary or socket (named session) Herdr Cockpit doesn't find itself |
+| `herdr.binaryPath`, `herdr.socketPath` | A herdr binary or socket (named session) Herdr Workspaces doesn't find itself |
 
 ## Privacy and security
 
-Nothing leaves your machine. Herdr Cockpit talks to your local Herdr server, runs read-only git in trusted windows, and reads usage from your agents' local files (never credentials). See [SECURITY.md](SECURITY.md).
+Nothing leaves your machine. Herdr Workspaces talks to your local Herdr server, runs read-only git in trusted windows, and reads usage from your agents' local files (never credentials). See [SECURITY.md](SECURITY.md).
 
 ## Development
 

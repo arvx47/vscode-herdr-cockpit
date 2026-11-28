@@ -1,4 +1,4 @@
-// "Herdr Cockpit: How to Read the Sidebar": a user-facing guide in an editor tab (media/help.html).
+// "Herdr Workspaces: How to Read the Sidebar": a user-facing guide in an editor tab (media/help.html).
 // Reuses the sidebar's stylesheet so its examples look exactly like the real sidebar,
 // and lists the extension's settings straight from package.json so they never drift.
 import * as vscode from 'vscode';

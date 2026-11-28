@@ -4,7 +4,7 @@
 // No imports: the sidebar's webview bundle uses it too.
 
 /** The extension's name: dialogs, the output channel, the sidebar footer, generated files. */
-export const EXTENSION_NAME = 'Herdr Cockpit';
+export const EXTENSION_NAME = 'Herdr Workspaces';
 
 /** What notifications and status-bar messages start with: "Herdr: no spaces yet." */
 export const MESSAGE_PREFIX = 'Herdr';

@@ -30,7 +30,7 @@ function sandbox() {
     fs.writeFileSync(ext, extensions);
     fs.writeFileSync(
       cli,
-      `#!/bin/sh\nprintf '${name} %s\\n' "$*" >> ${JSON.stringify(log)}\ncase "$1" in --list-extensions) cat ${JSON.stringify(ext)};; --install-extension) echo sriharirao.herdr-cockpit >> ${JSON.stringify(ext)};; esac\n`,
+      `#!/bin/sh\nprintf '${name} %s\\n' "$*" >> ${JSON.stringify(log)}\ncase "$1" in --list-extensions) cat ${JSON.stringify(ext)};; --install-extension) echo arvx47.herdr-workspaces >> ${JSON.stringify(ext)};; esac\n`,
       { mode: 0o755 },
     );
     return cli;
@@ -38,7 +38,7 @@ function sandbox() {
   const record = (scheme: string, cli: string, updated: number, linkVersion = 1) =>
     fs.writeFileSync(
       path.join(hub, 'editors', `${scheme}.json`),
-      JSON.stringify({ name: scheme, scheme, cli, extensionId: 'sriharirao.herdr-cockpit', extensionVersion: '0.1.0', linkVersion, platform: 'darwin', updated }, null, 2),
+      JSON.stringify({ name: scheme, scheme, cli, extensionId: 'arvx47.herdr-workspaces', extensionVersion: '0.1.0', linkVersion, platform: 'darwin', updated }, null, 2),
     );
   const env = (extra: Record<string, string> = {}) => ({
     PATH: '/usr/bin:/bin',
@@ -83,8 +83,8 @@ function sandbox() {
     console.log(`✓ ${tag} file locations parsed`);
 
     // open: the most recently used editor gets the link, with the space, pane, label and session
-    const vscode = t.editor('code', 'sriharirao.herdr-cockpit\n');
-    const cursor = t.editor('cursor', 'sriharirao.herdr-cockpit\n');
+    const vscode = t.editor('code', 'arvx47.herdr-workspaces\n');
+    const cursor = t.editor('cursor', 'arvx47.herdr-workspaces\n');
     t.record('vscode', vscode, 1000);
     t.record('cursor', cursor, 2000);
     let r = t.run(sh, ['open'], {
@@ -96,7 +96,7 @@ function sandbox() {
     });
     assert.strictEqual(r.status, 0, r.stderr);
     let log = await t.calls(/cursor --open-url/);
-    assert.match(log, /^cursor --open-url cursor:\/\/sriharirao\.herdr-cockpit\/open\?v=1&space=w1&pane=w1%3Ap2&label=my%20api%20%26%20%22web%22&session=work$/m);
+    assert.match(log, /^cursor --open-url cursor:\/\/arvx47\.herdr-workspaces\/open\?v=1&space=w1&pane=w1%3Ap2&label=my%20api%20%26%20%22web%22&session=work$/m);
     const url = new URL(/--open-url (\S+)/.exec(log)![1]);
     assert.strictEqual(url.searchParams.get('label'), 'my api & "web"', 'label round-trips');
     t.reset();
@@ -110,7 +110,7 @@ function sandbox() {
     fs.writeFileSync(path.join(t.dir, 'config', 'config.toml'), '# mine\neditor = "vscode"   # chosen\n');
     t.run(sh, ['review'], { HERDR_WORKSPACE_ID: 'w3', HERDR_PANE_ID: 'w3:p1' });
     log = await t.calls(/code --open-url/);
-    assert.match(log, /^code --open-url vscode:\/\/sriharirao\.herdr-cockpit\/review\?v=1&space=w3&pane=w3%3Ap1$/m);
+    assert.match(log, /^code --open-url vscode:\/\/arvx47\.herdr-workspaces\/review\?v=1&space=w3&pane=w3%3Ap1$/m);
     console.log(`✓ ${tag} config.toml picks the editor; review link`);
 
     // open-file: relative paths resolve against the pane's live folder
@@ -128,7 +128,7 @@ function sandbox() {
     t.reset();
     t.run(sh, ['open-file'], { HERDR_PANE_ID: 'w1:p1', FAKE_FG_CWD: proj, HERDR_PLUGIN_CONTEXT_JSON: JSON.stringify({ selected_text: 'missing.ts:3' }) });
     log = await t.calls(/notification/);
-    assert.match(log, /herdr notification show Herdr Cockpit --body No such file: .*missing\.ts/);
+    assert.match(log, /herdr notification show Herdr Workspaces --body No such file: .*missing\.ts/);
     assert.doesNotMatch(log, /--open-url/);
     t.reset();
     t.run(sh, ['open-file'], { HERDR_PLUGIN_CONTEXT_JSON: '{}' });
@@ -141,7 +141,7 @@ function sandbox() {
     t.record('cursor', cursor, 3000, 0);
     t.run(sh, ['open'], { HERDR_WORKSPACE_ID: 'w1' });
     log = await t.calls(/notification/);
-    assert.match(log, /Update the Herdr Cockpit extension in Cursor/);
+    assert.match(log, /Update the Herdr Workspaces extension in Cursor/);
     assert.doesNotMatch(log, /--open-url/);
     console.log(`✓ ${tag} old extension: asks for an update instead of sending a link it can't read`);
 
@@ -157,7 +157,7 @@ function sandbox() {
     t.run(sh, ['on-status'], { HERDR_PLUGIN_EVENT_JSON: ev('done') });
     log = await t.calls(/open-url/);
     assert.strictEqual(log.match(/open-url/g)?.length, 1);
-    assert.match(log, /cursor --open-url cursor:\/\/sriharirao\.herdr-cockpit\/review\?v=1&space=w2&pane=w2%3Ap1/);
+    assert.match(log, /cursor --open-url cursor:\/\/arvx47\.herdr-workspaces\/review\?v=1&space=w2&pane=w2%3Ap1/);
     console.log(`✓ ${tag} on-status: review when an agent is done, only when enabled`);
 
     // no editor known: open opens the setup popup, carrying what to do after
@@ -166,7 +166,7 @@ function sandbox() {
     fs.rmSync(path.join(t.dir, 'config'), { recursive: true });
     t.run(sh, ['open'], { HERDR_WORKSPACE_ID: 'w1', HERDR_PANE_ID: 'w1:p1' });
     log = await t.calls(/plugin pane open/);
-    assert.match(log, /herdr plugin pane open --plugin sriharirao\.vscode-herdr-cockpit --entrypoint setup --placement popup --focus --env HUB_PANE=w1:p1 --env HUB_SPACE=w1 --env HUB_AFTER=open/);
+    assert.match(log, /herdr plugin pane open --plugin arvx47\.vscode-herdr-workspaces --entrypoint setup --placement popup --focus --env HUB_PANE=w1:p1 --env HUB_SPACE=w1 --env HUB_AFTER=open/);
     console.log(`✓ ${tag} no editor yet: opens setup, then continues`);
 
     // setup (macOS layout): finds app bundles, installs the extension, saves the choice, binds keys, then opens
@@ -179,7 +179,7 @@ function sandbox() {
         fs.writeFileSync(ext, extensions);
         fs.writeFileSync(
           path.join(bin, cli),
-          `#!/bin/sh\nprintf '${cli} %s\\n' "$*" >> ${JSON.stringify(path.join(t.dir, 'calls.log'))}\ncase "$1" in --list-extensions) cat ${JSON.stringify(ext)};; --install-extension) echo sriharirao.herdr-cockpit >> ${JSON.stringify(ext)};; esac\n`,
+          `#!/bin/sh\nprintf '${cli} %s\\n' "$*" >> ${JSON.stringify(path.join(t.dir, 'calls.log'))}\ncase "$1" in --list-extensions) cat ${JSON.stringify(ext)};; --install-extension) echo arvx47.herdr-workspaces >> ${JSON.stringify(ext)};; esac\n`,
           { mode: 0o755 },
         );
       };
@@ -194,12 +194,12 @@ function sandbox() {
       assert.match(r.stdout, /prefix\+shift\+o is already used/);
       assert.match(fs.readFileSync(path.join(t.dir, 'config', 'config.toml'), 'utf8'), /^editor = "kiro"$/m);
       const herdrCfg = fs.readFileSync(path.join(t.dir, 'xdg', 'herdr', 'config.toml'), 'utf8');
-      assert.match(herdrCfg, /key = "prefix\+shift\+e"\ntype = "plugin_action"\ncommand = "sriharirao\.vscode-herdr-cockpit\.open"/);
+      assert.match(herdrCfg, /key = "prefix\+shift\+e"\ntype = "plugin_action"\ncommand = "arvx47\.vscode-herdr-workspaces\.open"/);
       assert.doesNotMatch(herdrCfg, /vscode-herdr-cockpit\.open-file/);
       log = await t.calls(/open-url/);
-      assert.match(log, /code --install-extension sriharirao\.herdr-cockpit/);
+      assert.match(log, /code --install-extension arvx47\.herdr-workspaces/);
       assert.match(log, /herdr server reload-config/);
-      assert.match(log, /code --open-url kiro:\/\/sriharirao\.herdr-cockpit\/open\?v=1&space=w4&pane=w4%3Ap1/);
+      assert.match(log, /code --open-url kiro:\/\/arvx47\.herdr-workspaces\/open\?v=1&space=w4&pane=w4%3Ap1/);
       console.log(`✓ ${tag} setup: finds app bundles (Kiro's bin/code), installs, saves the editor, binds a free key, then opens`);
     }
 
@@ -209,19 +209,19 @@ function sandbox() {
       const bin = path.join(t.dir, 'linux-bin');
       fs.mkdirSync(bin, { recursive: true });
       for (const c of ['code', 'cursor'])
-        fs.writeFileSync(path.join(bin, c), `#!/bin/sh\nprintf '${c} %s\\n' "$*" >> ${JSON.stringify(path.join(t.dir, 'calls.log'))}\ncase "$1" in --list-extensions) echo sriharirao.herdr-cockpit;; esac\n`, { mode: 0o755 });
+        fs.writeFileSync(path.join(bin, c), `#!/bin/sh\nprintf '${c} %s\\n' "$*" >> ${JSON.stringify(path.join(t.dir, 'calls.log'))}\ncase "$1" in --list-extensions) echo arvx47.herdr-workspaces;; esac\n`, { mode: 0o755 });
       r = t.run(sh, ['setup'], { PATH: `${bin}:/usr/bin:/bin`, HUB_AFTER: 'open', HUB_SPACE: 'w5' }, '2\nn\nn\n\n');
       assert.strictEqual(r.status, 0, r.stderr);
       assert.match(r.stdout, /1\) VS Code\n {2}2\) Cursor\n/);
-      assert.match(r.stdout, /Cursor has Herdr Cockpit/);
+      assert.match(r.stdout, /Cursor has Herdr Workspaces/);
       assert.match(fs.readFileSync(path.join(t.dir, 'config', 'config.toml'), 'utf8'), /^editor = "cursor"$/m);
-      assert.match(await t.calls(/open-url/), /cursor --open-url cursor:\/\/sriharirao\.herdr-cockpit\/open\?v=1&space=w5/);
+      assert.match(await t.calls(/open-url/), /cursor --open-url cursor:\/\/arvx47\.herdr-workspaces\/open\?v=1&space=w5/);
       console.log(`✓ ${tag} setup (Linux): editors on PATH, extension already there, then opens`);
     }
 
     // status: reads the Cockpit window's file
     const st = sandbox();
-    const cli = st.editor('cursor', 'sriharirao.herdr-cockpit\n');
+    const cli = st.editor('cursor', 'arvx47.herdr-workspaces\n');
     st.record('cursor', cli, 1);
     fs.mkdirSync(path.join(st.hub, 'status'), { recursive: true });
     fs.writeFileSync(
