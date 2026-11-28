@@ -59,8 +59,9 @@
      bar, which ate most of the plain list hover's contrast. */
   --hover: color-mix(in srgb, var(--vscode-list-hoverBackground), var(--fg) var(--mix-2));
   --mono: var(--vscode-editor-font-family, ui-monospace, Menlo, monospace);
-  /* The ring around the row of the Herdr tab you're in. */
-  --sel: color-mix(in srgb, var(--fg) 85%, transparent);
+  /* The ring around the row of the Herdr tab you're in: the text color, half strength, so it reads on every status
+     color without looking bolder than the frames around it. */
+  --sel: color-mix(in srgb, var(--fg) 55%, transparent);
   /* Where a card's lines under its name start: under the name, past the header's padding, chevron and gap. */
   --chev: 18px;
   --indent: calc(var(--sp-3) + var(--chev) + var(--sp-3));
@@ -176,11 +177,11 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
   opacity: .9;
 }
 .space.st-idle::before, .space.st-unknown::before, .space.st-none::before { opacity: 0; }
-/* Herdr's own focus (the space and the pane focused in the Herdr app): a small hollow ring after the name, in the
-   text color. Not blue and not a border: blue is a working agent's color, and a framed row already has borders. */
+/* Herdr's own focus (the space and the pane focused in the Herdr app): a small filled dot after the name, in the
+   muted text color. Not blue: blue is a working agent's color. A hollow ring read like a stray letter "o". */
 .row.herdr-focused .name::after, .space.herdr-focused > .space-head .space-name::after {
-  content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 0 2px var(--sp-3);
-  border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--fg); vertical-align: middle;
+  content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 0 2px var(--sp-3);
+  border-radius: 50%; background: var(--muted); vertical-align: middle;
 }
 /* Dragging a card to reorder its section: the card fades, a line shows where it would land. A shadow, not a
    pseudo-element: the card clips what overflows it, and ::before is the status bar. */
@@ -284,10 +285,12 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 .space-meta .changes > span { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .space-meta .changes .codicon { font-size: var(--ic-xs); }
 .g-conflict { color: var(--vscode-gitDecoration-conflictingResourceForeground, var(--st-failed)); font-weight: 600; }
-.g-staged { color: var(--vscode-gitDecoration-addedResourceForeground, var(--st-done)); }
-.g-modified { color: var(--vscode-gitDecoration-modifiedResourceForeground, var(--st-blocked)); }
-/* New files in the text color: the theme's untracked color is green by default, a done agent's color. */
-.g-new { color: var(--fg); }
+/* Staged, modified and new in the text color, their icons muted: the theme's git colors are green and orange, a
+   done and a blocked agent's, and three colors in one small badge was the busiest spot of a card. Conflicts stay
+   red (something is wrong), and Review is the badge's one accent. */
+.g-staged, .g-modified, .g-new { color: var(--fg); }
+.g-staged .codicon, .g-modified .codicon, .g-new .codicon { color: var(--muted); }
+/* Staged is a filled circle, modified a hollow one (Spaces.tsx), now that color no longer tells them apart. */
 .space-meta .changes .review {
   color: var(--vscode-textLink-foreground);
   padding-left: var(--sp-3); border-left: 1px solid var(--card-border);
@@ -308,14 +311,17 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
   position: relative;
   display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: var(--sp-4);
   align-items: start;
-  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3); margin-top: var(--sp-1);
+  /* Every row has the same padding and the same 1px border (see-through unless framed), so a row keeps its size
+     and its content's place when its status changes, and rows sit 4px apart whatever they are. */
+  padding: var(--sp-3) var(--sp-2) var(--sp-3) var(--sp-3); margin-top: var(--sp-2);
+  border: 1px solid transparent;
   border-radius: var(--r-md);
   cursor: pointer;
 }
 .row:hover { background: var(--hover); }
-/* The name is the row's keyboard button; the focus line goes just outside the whole row, so it shows together
-   with the ring of the tab you're in (a box-shadow inside). */
-.row:has(.row-hit:focus-visible) { outline: 1px solid var(--focus); outline-offset: 1px; }
+/* The name is the row's keyboard button; the focus line goes around the whole row, on its border (a line outside it
+   doubled a framed row's border). */
+.row:has(.row-hit:focus-visible) { outline: 1px solid var(--focus); outline-offset: -1px; }
 .row-hit, .row-hit:focus-visible { outline: none; }
 /* Dragging a row to reorder its list: the row fades, a line shows where it would land. */
 .row.dragging { opacity: .45; user-select: none; }
@@ -328,43 +334,32 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 
 .avatar {
   position: relative; isolation: isolate;
-  width: 28px; height: 28px; border-radius: var(--r-lg);
+  /* A smaller corner than the row it sits in (6px): a rounder tile inside a squarer row looked off. */
+  width: 28px; height: 28px; border-radius: var(--r-md);
   display: grid; place-items: center;
   font-weight: 700; font-size: var(--fs-lg);
   color: var(--c);
   --tile-bg: color-mix(in srgb, var(--c) var(--mix-3), transparent);
   --tile-border: color-mix(in srgb, var(--c) var(--mix-5), transparent);
-  /* The status dot sits in a see-through notch (center and radius), so it reads on any background. */
-  --notch-at: 1.5px; --notch: 4.5px;
 }
-/* The tile itself, under the logo, with the notch cut out of its corner. */
+/* The tile itself, under the logo. No status dot on it: the row's fill, frame and pill already say the status. */
 .avatar::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
   border-radius: inherit;
   background: var(--tile-bg);
   border: 1px solid var(--tile-border);
-  -webkit-mask: radial-gradient(circle at calc(100% - var(--notch-at)) calc(100% - var(--notch-at)), transparent var(--notch), #000 calc(var(--notch) + .5px));
-  mask: radial-gradient(circle at calc(100% - var(--notch-at)) calc(100% - var(--notch-at)), transparent var(--notch), #000 calc(var(--notch) + .5px));
 }
 .avatar .codicon { font-size: var(--ic-2xl); }
 /* Known agents show their logo; status stays on the ring, corner dot and pill. */
 .avatar.logo {
   color: var(--fg);
   --tile-bg: var(--fill);
-  --tile-border: color-mix(in srgb, var(--c) var(--mix-7), transparent);
+  --tile-border: color-mix(in srgb, var(--c) var(--mix-5), transparent);
 }
 .agent-logo { width: 17px; height: 17px; display: block; }
-.avatar::after {
-  content: ""; position: absolute; right: -1px; bottom: -1px;
-  width: 5px; height: 5px; border-radius: 50%;
-  background: var(--c);
-}
 .shell .avatar { color: var(--muted); --tile-bg: var(--fill); --tile-border: var(--card-border); }
-.st-working .avatar::after, .sh-live .avatar::after { animation: pulse 1.6s ease-in-out infinite; animation-delay: inherit; }
-.st-blocked .avatar::after { animation: pulse 1.6s ease-in-out infinite; animation-delay: inherit; }
-/* Spaces of other windows (or of none): their color says enough, the pulse is for this window's agents. */
-.space.not-here .avatar::after { animation: none; }
-.sh-prompt .avatar::after, .sh-unknown .avatar::after { opacity: .55; }
+/* Spaces of other windows (or of none): a working agent's icon stays still, the motion is for this window's agents. */
+.space.not-here .state .spin { animation: none; }
 
 .main { min-width: 0; }
 .line1 { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
@@ -410,10 +405,8 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
    below what an icon needs to stay readable. */
 .expander { width: 24px; height: 24px; margin: -2px; opacity: .8; }
 .row:hover .expander, .row.open .expander, .expander:focus-visible { opacity: 1; }
-.shell .avatar { width: 24px; height: 24px; border-radius: var(--r-md); margin: var(--sp-1) 0 0 var(--sp-1); }
+.shell .avatar { width: 24px; height: 24px; border-radius: var(--r-sm); margin: var(--sp-1) 0 0 var(--sp-1); }
 .shell .avatar .codicon { font-size: var(--ic-lg); }
-.shell .avatar { --notch-at: 1px; --notch: 4px; }
-.shell .avatar::after { width: 4px; height: 4px; }
 .chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
 .chip {
   display: inline-flex; align-items: center; gap: var(--sp-1);
@@ -452,36 +445,32 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 .attention { padding: 0 var(--sp-4); }
 .attention .row, .row.framed {
   background: color-mix(in srgb, var(--c) var(--mix-3), transparent);
-  border: 1px solid color-mix(in srgb, var(--c) var(--mix-6), transparent);
-  margin: var(--sp-3) 0 0;
-  /* Taller than a plain row, but the same sides once the border counts, so avatars, names and chevrons line up
-     whether a row is framed or not. */
-  padding: calc(var(--sp-4) - 1px) calc(var(--sp-2) - 1px) calc(var(--sp-4) - 1px) calc(var(--sp-3) - 1px);
+  border: 1px solid color-mix(in srgb, var(--c) var(--mix-5), transparent);
 }
-.row.framed { margin: var(--sp-2) 0; }
+.attention .row { margin-top: var(--sp-3); }
 .attention .row:hover, .row.framed:hover { background: color-mix(in srgb, var(--c) var(--mix-4), transparent); }
-/* Waiting on you (blocked) or finished (done): a stronger border than a working agent's, so they stand out from it. */
+/* Waiting on you (blocked) or finished (done): one step stronger than a working agent's, so they stand out from it
+   without the frame being the first thing you see (their pill's icon and the flash do the rest). */
 .attention .row.st-blocked, .attention .row.st-done, .row.framed.st-blocked, .row.framed.st-done {
-  border-color: color-mix(in srgb, var(--c) var(--mix-7), transparent);
+  border-color: color-mix(in srgb, var(--c) var(--mix-6), transparent);
 }
 .attention .where { font-size: var(--fs-sm); color: var(--muted); }
 
-/* The Herdr tab you're in: a 2px ring in the text color (--sel; it reads against every status color, where the
-   theme's blue focus color would vanish on a working agent) and a stronger fill: the status color for a framed row,
-   a neutral one for any other. A framed row's ring is its border plus 1px inside, so both are 2px. The one you were
-   in last: a faint 1px ring only, its fill as any row's. */
+/* The Herdr tab you're in: its border in the text color (--sel, half strength; it reads against every status color,
+   where the theme's blue focus color would vanish on a working agent) and a stronger fill: the status color for a
+   framed row, a neutral one for any other. 1px like every other line here: the fill does most of the work. The one
+   you were in last: a faint border only, its fill as any row's. */
 .row.active-now, .row.active-now:hover {
   background: color-mix(in srgb, var(--fg) var(--mix-3), transparent);
-  box-shadow: inset 0 0 0 2px var(--sel);
+  border-color: var(--sel);
 }
 .row.framed.active-now, .row.framed.active-now:hover,
 .attention .row.active-now, .attention .row.active-now:hover {
   background: color-mix(in srgb, var(--c) var(--mix-5), transparent);
   border-color: var(--sel);
-  box-shadow: inset 0 0 0 1px var(--sel);
 }
-.row.active-recent { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sel) var(--mix-6), transparent); }
-.row.framed.active-recent, .attention .row.active-recent { box-shadow: none; border-color: color-mix(in srgb, var(--sel) var(--mix-6), var(--c)); }
+.row.active-recent { border-color: color-mix(in srgb, var(--fg) var(--mix-4), transparent); }
+.row.framed.active-recent, .attention .row.active-recent { border-color: color-mix(in srgb, var(--fg) var(--mix-5), var(--c)); }
 
 /* An agent that just turned blocked or done (Rows.tsx FRESH_MS): its frame flashes a few times. */
 .row.fresh.framed, .attention .row.fresh { animation: fresh 1.1s ease-out 3; }
@@ -528,8 +517,6 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 .usage-row { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: var(--sp-4); padding: var(--sp-3) var(--sp-1); }
 .usage-row + .usage-row { border-top: 1px solid var(--card-border); }
 .avatar.small { width: 22px; height: 22px; border-radius: var(--r-md); font-size: var(--fs-sm); --c: var(--muted); }
-.avatar.small::after { display: none; }
-.avatar.small::before { -webkit-mask: none; mask: none; }
 .avatar.small .agent-logo { width: 14px; height: 14px; }
 /* The plan and its age: shortened before the agent's name gives up its room. */
 .umeta { flex: 0 1 auto; max-width: 60%; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
@@ -584,12 +571,6 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 /* Agent logos are inline SVG strings (media/agent-icons.js): the wrapper takes no space of its own. */
 .logo-svg { display: contents; }
 
-/* A fade, not a growing shadow: the GPU runs an opacity animation on its own, while a shadow made the whole view
-   repaint about 60 times a second for as long as an agent worked (user report: typing and selecting got slow). */
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .35; }
-}
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {

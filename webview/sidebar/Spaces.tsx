@@ -131,7 +131,7 @@ function GitLine({ sp }: { sp: SpaceView }) {
         )}
         {!!g.modified && (
           <span className="g-modified">
-            <Icon name="circle-filled" />
+            <Icon name="circle-outline" />
             {g.modified} modified
           </span>
         )}
@@ -320,7 +320,7 @@ function SpaceCardView({ sp, ui, update, showShells, worktrees, reorder, spacesR
   if (sp.focused) {
     cls += ' herdr-focused';
   }
-  // Another window's or no window's: its status dots stay still (panel.css), only this window's pulse.
+  // Another window's or no window's: a working agent's icon stays still there (panel.css), only this window's spin.
   if (!sp.here) {
     cls += ' not-here';
   }
