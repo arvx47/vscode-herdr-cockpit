@@ -623,7 +623,7 @@ export function activate(ctx: vscode.ExtensionContext) {
   function render() {
     const active = activePane();
     renderedActive = `${active?.id}:${active?.now}`;
-    flow.noteFolders(model);
+    flow.noteFolders(model, sync.conn.kind === 'connected');
     scheduleHubStatus();
     panel.update(
       buildViewState({

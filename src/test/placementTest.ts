@@ -1,6 +1,6 @@
 // Which window a space opens in (src/windows/placement.ts), case by case.
 import * as assert from 'assert';
-import { decidePlacement, followsInto, insideFolders, PlaceFacts } from '../windows/placement';
+import { closedSpaceFolders, decidePlacement, followsInto, insideFolders, isHomeOrAbove, PlaceFacts } from '../windows/placement';
 
 const base: PlaceFacts = { pane: false, mode: 'folder', ownWindow: false, openHere: false, mounted: false, otherWindow: false, hasFolders: true };
 const cases: [string, Partial<PlaceFacts>, ReturnType<typeof decidePlacement>][] = [
@@ -56,3 +56,30 @@ assert.ok(insideFolders('/home/me/code/repo/src', ['/home/me/code/repo'], '/home
 console.log('✓ spaces in a subfolder of this window');
 
 console.log('\nplacement tests passed');
+
+// Folders of closed spaces leave the window.
+{
+  const managed = [
+    { path: '/code/a', name: 'a' },
+    { path: '/code/b', name: 'b' },
+    { path: '/code/c', name: 'c' },
+    { path: '/code/d', name: 'old-d' },
+  ];
+  const spaces = [
+    { id: 'w1', label: 'a', cwd: '/code/a' },
+    { id: 'w2', label: 'b-renamed', cwd: '/code/b/src' },
+    { id: 'w4', label: 'd', cwd: '/elsewhere' },
+  ];
+  assert.deepStrictEqual(closedSpaceFolders(managed, spaces, new Map()), ['/code/c', '/code/d'], 'c and d have no space');
+  assert.deepStrictEqual(closedSpaceFolders(managed, spaces, new Map([['w4', '/code/d']])), ['/code/c'], 'd is still remembered by a live space');
+  assert.deepStrictEqual(closedSpaceFolders(managed, spaces, new Map([['w9', '/code/c']])), ['/code/c', '/code/d'], 'remembered by a closed space');
+  assert.deepStrictEqual(closedSpaceFolders(managed, [{ id: 'w5', label: 'c' }], new Map()), ['/code/a', '/code/b', '/code/d'], 'a label match keeps it');
+  assert.deepStrictEqual(closedSpaceFolders(managed, [], new Map()), ['/code/a', '/code/b', '/code/c', '/code/d'], 'every space closed');
+}
+
+// The home folder and the ones above it.
+assert.ok(isHomeOrAbove('/home/me', '/home/me'));
+assert.ok(isHomeOrAbove('/home', '/home/me'));
+assert.ok(isHomeOrAbove('/', '/home/me'));
+assert.ok(!isHomeOrAbove('/home/me/code', '/home/me'));
+assert.ok(!isHomeOrAbove('/home/other', '/home/me'));

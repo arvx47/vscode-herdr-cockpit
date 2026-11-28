@@ -64,6 +64,15 @@ export function insideFolders(p: string, folders: readonly string[], home?: stri
   });
 }
 
+/**
+ * `p` is the home folder or a folder above it (`/`). As a workspace folder it holds every file you have: other
+ * extensions search their workspace folders (for package.json, schema.prisma…) without .gitignore and following
+ * links, which kept every core busy for minutes after each reload (user report, 0.3.103).
+ */
+export function isHomeOrAbove(p: string, home: string): boolean {
+  return contains(p, home);
+}
+
 /** `p` is `folder` or inside it. */
 function contains(folder: string, p: string): boolean {
   const rel = path.relative(folder, p);
@@ -137,4 +146,36 @@ export function followsInto(f: { otherWindow: boolean; mode: WindowMode; hub: bo
     return false;
   }
   return true;
+}
+
+/**
+ * Which of the folders this extension added (`managed`: path and the space label it was named after) belong to a
+ * space that's gone from Herdr, so they leave the window. A folder stays while some space is still in it (its
+ * folder, or a subfolder its shell `cd`'d into), had it here (`remembered`: space id → the folder it had), or has
+ * the label it was named after (ids change across Herdr restarts). Paths are normalized by the caller.
+ */
+export function closedSpaceFolders(
+  managed: readonly { path: string; name: string }[],
+  spaces: readonly { id: string; label: string; cwd?: string }[],
+  remembered: ReadonlyMap<string, string>,
+): string[] {
+  const live = new Set(spaces.map((s) => s.id));
+  return managed
+    .filter((f) => {
+      for (const s of spaces) {
+        if (s.label === f.name) {
+          return false;
+        }
+        if (s.cwd && contains(f.path, s.cwd)) {
+          return false;
+        }
+      }
+      for (const [id, folder] of remembered) {
+        if (live.has(id) && folder === f.path) {
+          return false;
+        }
+      }
+      return true;
+    })
+    .map((f) => f.path);
 }

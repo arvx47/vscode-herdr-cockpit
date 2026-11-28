@@ -99,6 +99,23 @@ export async function mountSpace(space: Space, pin: boolean): Promise<MountResul
   return 'mounted';
 }
 
+/** The folders this extension added to the window (named `⬢ <label>`), as paths with their names. */
+export function managedFolders(): { path: string; name: string }[] {
+  return managed().map((f) => ({ path: norm(f.uri.fsPath), name: f.name.slice(PREFIX.length) }));
+}
+
+/** Remove these of our folders from the window (never index 0), highest index first. */
+export async function removeFolders(paths: readonly string[]): Promise<void> {
+  const gone = new Set(paths.map(norm));
+  const doomed = managed().filter((f) => gone.has(norm(f.uri.fsPath))).sort((a, b) => b.index - a.index);
+  for (const f of doomed) {
+    const current = (vscode.workspace.workspaceFolders ?? []).find((x) => norm(x.uri.fsPath) === norm(f.uri.fsPath));
+    if (current && current.index > 0) {
+      await update(current.index, 1);
+    }
+  }
+}
+
 export async function unmountSpace(space: Space): Promise<void> {
   if (!space.cwd) return;
   const f = (vscode.workspace.workspaceFolders ?? []).find((x) => norm(x.uri.fsPath) === norm(space.cwd!));

@@ -236,8 +236,9 @@ export class AttachTerminals implements vscode.Disposable {
   }
 
   /**
-   * The panes whose tab shows: an editor group's active tab (every group of the grid shows), or the active terminal
-   * when it's in the panel. A panel tab behind another one is hidden; whether the panel itself is open isn't known.
+   * The panes whose tab shows: an editor group's active tab (every group of the grid shows), and the active terminal
+   * (the last one you were in, even behind a file). A panel tab behind another one is hidden; whether the panel itself
+   * is open isn't known.
    */
   private shownPanes(): Set<string> {
     const shown = new Set<string>();
@@ -247,10 +248,11 @@ export class AttachTerminals implements vscode.Disposable {
         shown.add(t.paneId);
       }
     }
-    const inEditor = new Set(placed.map((t) => t.paneId));
+    // The terminal you're in shows, wherever it is: matching editor tabs to panes is by name, so after a reload
+    // it can tie the tab you type into to another pane.
     const active = vscode.window.activeTerminal;
     for (const [paneId, e] of this.byPane) {
-      if (!inEditor.has(paneId) && e.term === active) {
+      if (e.term === active) {
         shown.add(paneId);
       }
     }
@@ -276,7 +278,8 @@ export class AttachTerminals implements vscode.Disposable {
         pty.resume?.();
         continue;
       }
-      const since = this.hiddenSince.get(paneId) ?? now;
+      // Typing counts as showing: it resumes a paused tab, which must not be paused again a second later.
+      const since = Math.max(this.hiddenSince.get(paneId) ?? now, pty.inputAt ?? 0);
       this.hiddenSince.set(paneId, since);
       if (now - since >= HIDDEN_PAUSE_MS) {
         pty.pause();

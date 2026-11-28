@@ -8,8 +8,8 @@ import * as os from 'os';
 import type { Backend } from '../drivers/backend';
 import { errorText } from '../util/errors';
 import { attachOrder, findPane, Model, Pane, Space } from '../state/model';
-import { decidePlacement, followsInto, insideFolders, Placement, WindowMode } from './placement';
-import { isMounted, mountSpace, PREFIX } from './folders';
+import { closedSpaceFolders, decidePlacement, followsInto, insideFolders, isHomeOrAbove, Placement, WindowMode } from './placement';
+import { isMounted, managedFolders, mountSpace, PREFIX, removeFolders } from './folders';
 import { LINK_VERSION, normPath, spacesWorkspaceFile, WindowRecord, windowOfPid, windowWithPane, windowWithSpace, writePendingLink } from './hubFiles';
 import { paneName } from '../sidebar/viewState';
 import { isWelcomeTab } from '../terminal/tabRestore';
@@ -21,6 +21,8 @@ export const MANAGED_KEY = 'herdr.managedWindow';
 export const THIS_WINDOW_KEY = 'herdr.useThisWindow';
 /** herdr.windowMode = folder: where this window opens a space it doesn't have, when you chose "always". */
 export const PLACE_KEY = 'herdr.placeSpaces';
+/** How long a folder we added has had no space before it leaves the window (pruneFolders). */
+const FOLDER_GRACE_MS = 5000;
 
 export interface SwitchOptions {
   /** Following a switch made in Herdr (follow mode): no placement question, polite attaches. */
@@ -55,6 +57,12 @@ export class WindowFlow {
   private spaceFolders = new Map<string, string>();
   /** Switches running in this window (they can overlap: a quick pick waits while follow mode starts another). */
   private running = 0;
+  /** Our folders whose space is gone from Herdr, since when: removed after FOLDER_GRACE_MS (pruneFolders). */
+  private folderGone = new Map<string, number>();
+  private pruneTimer?: NodeJS.Timeout;
+  private pruning = false;
+  /** Spaces at home or above that you chose to add anyway (confirmHomeFolder), for this run. */
+  private homeAllowed = new Set<string>();
 
   constructor(private deps: WindowFlowDeps) {}
 
@@ -75,8 +83,11 @@ export class WindowFlow {
     return (vscode.workspace.workspaceFolders ?? []).map((f) => normPath(f.uri.fsPath));
   }
 
-  /** Remember each mounted space's folder (on every render); forget spaces that are gone from Herdr. */
-  noteFolders(model: Model | undefined) {
+  /**
+   * Remember each mounted space's folder (on every render); forget spaces that are gone from Herdr. `live`: the
+   * model is Herdr's current one (connected), so the folders of spaces closed in it leave the window (pruneFolders).
+   */
+  noteFolders(model: Model | undefined, live = false) {
     for (const sp of model?.spaces ?? []) {
       if (sp.cwd && isMounted(sp)) {
         this.spaceFolders.set(sp.id, normPath(sp.cwd));
@@ -91,6 +102,93 @@ export class WindowFlow {
         this.spaceFolders.delete(id);
       }
     }
+    if (live) {
+      this.pruneFolders(model);
+    } else {
+      this.folderGone.clear(); // a greyed view after a lost connection says nothing about what closed
+    }
+  }
+
+  /**
+   * Remove the folders we added for spaces that are gone from Herdr (closed there, or from the sidebar). A folder
+   * goes once it has had no space for FOLDER_GRACE_MS, so a model from just before a new space appeared can't take
+   * the folder a switch just added. Never during a switch, never index 0, only our `⬢` folders.
+   */
+  private pruneFolders(model: Model) {
+    const now = Date.now();
+    const spaces = model.spaces.map((s) => ({ id: s.id, label: s.label, cwd: s.cwd ? normPath(s.cwd) : undefined }));
+    const gone = closedSpaceFolders(managedFolders(), spaces, this.spaceFolders);
+    for (const f of [...this.folderGone.keys()]) {
+      if (!gone.includes(f)) {
+        this.folderGone.delete(f);
+      }
+    }
+    const due: string[] = [];
+    for (const f of gone) {
+      const since = this.folderGone.get(f) ?? now;
+      this.folderGone.set(f, since);
+      if (now - since >= FOLDER_GRACE_MS) {
+        due.push(f);
+      }
+    }
+    if (due.length && !this.running && !this.pruning) {
+      this.pruning = true;
+      this.deps.log(`removing the folders of closed spaces: ${due.join(', ')}`);
+      void removeFolders(due)
+        .catch((e) => this.deps.log(`removing folders: ${errorText(e)}`))
+        .finally(() => {
+          this.pruning = false;
+          for (const f of due) {
+            this.folderGone.delete(f);
+          }
+        });
+      return;
+    }
+    // Renders can stop for a while (sidebar hidden, nothing changing): look again once the grace is over.
+    if (this.folderGone.size && !this.pruneTimer) {
+      this.pruneTimer = setTimeout(() => {
+        this.pruneTimer = undefined;
+        const m = this.deps.model();
+        if (m && this.folderGone.size) {
+          this.pruneFolders(m);
+        }
+      }, FOLDER_GRACE_MS + 100);
+      this.pruneTimer.unref?.();
+    }
+  }
+
+  /** The space's folder is your home folder or above it (isHomeOrAbove), and it isn't in this window yet. */
+  private isHomeFolder(space: Space): boolean {
+    return !!space.cwd && !isMounted(space) && isHomeOrAbove(normPath(space.cwd), normPath(os.homedir()));
+  }
+
+  /**
+   * Ask before a space's folder at home or above joins a window: `new window` opens one on it, else this window
+   * adds it. 'skip' (this window only): open the space's tabs without the folder.
+   */
+  private async confirmHomeFolder(space: Space, newWindow: boolean): Promise<'mount' | 'skip' | 'cancel'> {
+    if (this.homeAllowed.has(space.id)) {
+      return 'mount';
+    }
+    const where = newWindow ? 'Opening it in a window' : 'Adding it to this window';
+    const detail =
+      `${where} makes other extensions search every file in it (for package.json and similar), ` +
+      'which can keep the computer busy for minutes after each reload, and slows typing in terminals meanwhile.';
+    const anyway = newWindow ? 'Open Anyway' : 'Add Anyway';
+    const buttons = newWindow ? [anyway] : ['Open Without the Folder', anyway];
+    const pick = await vscode.window.showWarningMessage(
+      `${MESSAGE_PREFIX}: "${space.label}" runs in ${space.cwd === os.homedir() ? 'your home folder' : `${space.cwd}, which holds your home folder`}.`,
+      { modal: true, detail },
+      ...buttons,
+    );
+    if (pick === anyway) {
+      this.homeAllowed.add(space.id);
+      return 'mount';
+    }
+    if (pick === 'Open Without the Folder') {
+      return 'skip';
+    }
+    return 'cancel';
   }
 
   /** This window is the space's own window: its only folder is the space's. */
@@ -235,6 +333,9 @@ export class WindowFlow {
       return;
     }
     const win = this.otherWindow(space);
+    if (!win && this.isHomeFolder(space) && (await this.confirmHomeFolder(space, true)) !== 'mount') {
+      return;
+    }
     // The space lives in that window from now on: close its tabs here (only detaches; the panes keep running in
     // Herdr), so the same pane isn't open twice and this copy doesn't turn read-only when that window takes it.
     this.deps.terms.closeSpace(space.id);
@@ -418,6 +519,12 @@ export class WindowFlow {
         stay = true;
         opts = { ...opts, pin: true };
       }
+      if (!stay && this.isHomeFolder(space) && !this.homeAllowed.has(space.id)) {
+        // Following Herdr never asks: the space comes without its folder (see confirmHomeFolder).
+        log(`${space.label} runs in ${space.cwd}: followed without adding the folder`);
+        stay = true;
+        opts = { ...opts, pin: true };
+      }
     } else {
       const where = await this.placeSpace(space, opts.pane, opts.place);
       if (where === 'elsewhere') {
@@ -442,7 +549,17 @@ export class WindowFlow {
         stay = true;
         opts = { ...opts, pin: true };
       }
-      if (where === 'add') {
+      if (where !== 'stay' && this.isHomeFolder(space)) {
+        const choice = await this.confirmHomeFolder(space, false);
+        if (choice === 'cancel') {
+          return false;
+        }
+        if (choice === 'skip') {
+          stay = true;
+          opts = { ...opts, pin: true };
+        }
+      }
+      if (where === 'add' && !stay) {
         opts = { ...opts, pin: true };
         // A window opened from a workspace file on disk (the Cockpit window, a saved or generated one) takes the
         // folder in place; any other reopens on a workspace file.

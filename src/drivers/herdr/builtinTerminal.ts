@@ -95,6 +95,8 @@ export class HerdrPty implements PaneTab {
   private mode: StreamMode = 'control';
   /** Hidden a while (pause()): no stream, so no frames to draw; resume() connects again. */
   private paused = false;
+  /** When you last typed here (PaneTab.inputAt). */
+  inputAt = 0;
   /** Who has the pane while observing; undefined = not one of our windows. */
   private holderName?: string;
   /** When this tab last took control (claims older than that aren't the one who took it from us). */
@@ -308,6 +310,7 @@ export class HerdrPty implements PaneTab {
   }
 
   handleInput(data: string): void {
+    this.inputAt = Date.now();
     // Typing into a tab paused a moment before the editor said it shows.
     this.resume();
     const screen = this.screen;
