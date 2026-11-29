@@ -313,6 +313,8 @@ export interface WindowRecord {
   folders: string[];
   /** Labels of the spaces it has open (a space's folder can move with its shell's cwd; the label doesn't). */
   spaces: string[];
+  /** Panes it has a live tab for (0.3.96+): a pane opened in two windows makes them take it from each other. */
+  panes?: string[];
   /** What to open to bring the window forward: its workspace file, or its only folder. None for an untitled workspace. */
   focus?: string;
   /** It keeps Herdr's tab labels in step (0.3.62+): only such a window can be the label writer (labelWriter()). */
@@ -379,6 +381,7 @@ function readRecordFiles(home: string | undefined, isAlive: (pid: number) => boo
       socket: w.socket,
       folders: w.folders.filter((f: unknown): f is string => typeof f === 'string').map(normPath),
       spaces: w.spaces.filter((s: unknown): s is string => typeof s === 'string'),
+      panes: Array.isArray(w.panes) ? w.panes.filter((p: unknown): p is string => typeof p === 'string') : [],
       focus: typeof w.focus === 'string' ? w.focus : undefined,
       updated: typeof w.updated === 'number' ? w.updated : 0,
       labels: w.labels === true,
@@ -397,6 +400,11 @@ export function windowWithSpace(
   const others = readWindowRecords(home, isAlive).filter((w) => w.scheme === me.scheme && w.pid !== me.pid && w.socket === me.socket);
   const cwd = space.cwd ? normPath(space.cwd) : undefined;
   return others.find((w) => !!cwd && w.folders.includes(cwd)) ?? others.find((w) => w.spaces.includes(space.label));
+}
+
+/** Another live window of this editor and Herdr session that has a tab for the pane. */
+export function windowWithPane(paneId: string, me: { scheme: string; pid: number; socket: string }, home?: string, isAlive = alive): WindowRecord | undefined {
+  return readWindowRecords(home, isAlive).find((w) => w.scheme === me.scheme && w.pid !== me.pid && w.socket === me.socket && !!w.panes?.includes(paneId));
 }
 
 // ---------- Herdr tab labels we wrote ----------

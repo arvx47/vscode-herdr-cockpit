@@ -12,8 +12,8 @@ declare function acquireVsCodeApi(): VsCodeApi;
 const vscode = acquireVsCodeApi();
 
 /** Run a Herdr Workspaces action (a key of PANEL_COMMANDS in src/extension.ts) for a space or pane. */
-export function post(command: string, target: { spaceId?: string; paneId?: string; account?: string } = {}) {
-  vscode.postMessage({ type: 'cmd', command, spaceId: target.spaceId, paneId: target.paneId, account: target.account });
+export function post(command: string, target: { spaceId?: string; paneId?: string; account?: string; status?: string } = {}) {
+  vscode.postMessage({ type: 'cmd', command, spaceId: target.spaceId, paneId: target.paneId, account: target.account, status: target.status });
 }
 
 /** Save the order you dragged a space's rows into: its pane ids as they now show (the sidebar's order only). */
@@ -24,6 +24,11 @@ export function postReorder(spaceId: string, order: string[]) {
 /** Save the order you dragged one section's spaces into: their ids as they now show (the sidebar's order only). */
 export function postSpaceOrder(order: string[]) {
   vscode.postMessage({ type: 'reorderSpaces', order });
+}
+
+/** The spaces whose rows show (card and section unfolded): only they are polled for what their panes do. */
+export function postShownSpaces(ids: string[]) {
+  vscode.postMessage({ type: 'shownSpaces', ids });
 }
 
 export function ready() {
@@ -96,7 +101,11 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** The current time, updated every second while the sidebar is visible. */
-export function useNow(): number {
-  return useSyncExternalStore(subscribe, () => now);
+/**
+ * What `show` makes of the current time, recomputed every second; the component redraws only when that changes
+ * ("4m" once a minute, a shell's state when it changes), not on every tick. `show` must return a string or another
+ * value compared by identity.
+ */
+export function useClock<T extends string | number | boolean>(show: (now: number) => T): T {
+  return useSyncExternalStore(subscribe, () => show(now));
 }

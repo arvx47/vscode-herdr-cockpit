@@ -47,6 +47,12 @@ interface AttachOptions {
 /** How long a tab opened for a starting agent waits for it before its icon follows the pane again. */
 const STARTING_MS = 30_000;
 
+/**
+ * A tab hidden this long stops receiving its pane's screen (PaneTab.pause): every frame of every open tab was drawn
+ * even behind other tabs. Long enough that flipping between tabs doesn't reconnect them.
+ */
+const HIDDEN_PAUSE_MS = 30_000;
+
 /** What a pane's tab icon shows: its agent's logo, or a shell. */
 function iconKind(pane: Pane, startingAs?: string): string {
   // As the tab's look picks its icon (extension.ts): the agent running, else the one being started.
@@ -75,6 +81,8 @@ export class AttachTerminals implements vscode.Disposable {
   private lastColumn?: vscode.ViewColumn;
   /** Runs only while there are tabs (see syncNamePoll). */
   private namePoll?: NodeJS.Timeout;
+  /** When each tab was first seen hidden (shownPanes()), to pause it after HIDDEN_PAUSE_MS. */
+  private hiddenSince = new Map<string, number>();
   /** Tabs known to show one of our panes (see learnTabs): the tab API doesn't say which terminal a tab is. */
   private tabPane = new WeakMap<vscode.Tab, string>();
   private tabSubs: vscode.Disposable[];
@@ -112,6 +120,10 @@ export class AttachTerminals implements vscode.Disposable {
     this.tabSubs = [
       vscode.window.onDidChangeActiveTerminal(() => this.learnTabs()),
       vscode.window.tabGroups.onDidChangeTabs((e) => this.learnTabs(e.opened)),
+      // A tab shown again resumes at once (the 1s poll would lag); one hidden starts its HIDDEN_PAUSE_MS.
+      vscode.window.onDidChangeActiveTerminal(() => this.pauseHidden()),
+      vscode.window.tabGroups.onDidChangeTabs(() => this.pauseHidden()),
+      vscode.window.tabGroups.onDidChangeTabGroups(() => this.pauseHidden()),
     ];
   }
 
@@ -211,6 +223,7 @@ export class AttachTerminals implements vscode.Disposable {
    * terminal.name a moment later and match `name`, so they're not echoed back.
    */
   private pollNames() {
+    this.pauseHidden();
     for (const [paneId, e] of this.byPane) {
       if (!live(e)) continue;
       const cur = e.term.name;
@@ -219,6 +232,58 @@ export class AttachTerminals implements vscode.Disposable {
       if (cur === e.name) continue;
       e.name = cur;
       this.onUserRename(paneId, cur);
+    }
+  }
+
+  /**
+   * The panes whose tab shows: an editor group's active tab (every group of the grid shows), and the active terminal
+   * (the last one you were in, even behind a file). A panel tab behind another one is hidden; whether the panel itself
+   * is open isn't known.
+   */
+  private shownPanes(): Set<string> {
+    const shown = new Set<string>();
+    const placed = this.placedTabs();
+    for (const t of placed) {
+      if (t.tab.isActive) {
+        shown.add(t.paneId);
+      }
+    }
+    // The terminal you're in shows, wherever it is: matching editor tabs to panes is by name, so after a reload
+    // it can tie the tab you type into to another pane.
+    const active = vscode.window.activeTerminal;
+    for (const [paneId, e] of this.byPane) {
+      if (e.term === active) {
+        shown.add(paneId);
+      }
+    }
+    return shown;
+  }
+
+  /** Pause tabs hidden for HIDDEN_PAUSE_MS, resume the ones that show. */
+  private pauseHidden() {
+    const now = Date.now();
+    const shown = this.shownPanes();
+    for (const id of this.hiddenSince.keys()) {
+      if (!this.byPane.has(id)) {
+        this.hiddenSince.delete(id);
+      }
+    }
+    for (const [paneId, e] of this.byPane) {
+      const pty = e.pty;
+      if (!live(e) || !pty?.pause) {
+        continue;
+      }
+      if (shown.has(paneId)) {
+        this.hiddenSince.delete(paneId);
+        pty.resume?.();
+        continue;
+      }
+      // Typing counts as showing: it resumes a paused tab, which must not be paused again a second later.
+      const since = Math.max(this.hiddenSince.get(paneId) ?? now, pty.inputAt ?? 0);
+      this.hiddenSince.set(paneId, since);
+      if (now - since >= HIDDEN_PAUSE_MS) {
+        pty.pause();
+      }
     }
   }
 

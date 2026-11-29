@@ -52,15 +52,33 @@ export type PlaceDecision = 'here' | 'add' | 'stay' | 'window' | 'askHub' | 'ask
 /**
  * `p` is inside one of `folders` (a subfolder; the folder itself doesn't count). Plain paths, no file system:
  * this runs for every space on every redraw. A space's folder is its first pane's current one, so a shell that
- * `cd`s into `repo/src` still belongs to a window on `repo`.
+ * `cd`s into `repo/src` still belongs to a window on `repo`. A folder that is `home` or one above it (`/`) doesn't
+ * count: every other space's folder is inside it, so a space mounted at `~` would pull them all into this window.
  */
-export function insideFolders(p: string, folders: readonly string[]): boolean {
+export function insideFolders(p: string, folders: readonly string[], home?: string): boolean {
   return folders.some((f) => {
-    const rel = path.relative(f, p);
-    // Outside: "..", or "../…" (not a folder named "..scratch").
-    const outside = rel === '..' || rel.startsWith('..' + path.sep);
-    return rel !== '' && !outside && !path.isAbsolute(rel);
+    if (home && contains(f, home)) {
+      return false;
+    }
+    return contains(f, p) && path.relative(f, p) !== '';
   });
+}
+
+/**
+ * `p` is the home folder or a folder above it (`/`). As a workspace folder it holds every file you have: other
+ * extensions search their workspace folders (for package.json, schema.prisma…) without .gitignore and following
+ * links, which kept every core busy for minutes after each reload (user report, 0.3.103).
+ */
+export function isHomeOrAbove(p: string, home: string): boolean {
+  return contains(p, home);
+}
+
+/** `p` is `folder` or inside it. */
+function contains(folder: string, p: string): boolean {
+  const rel = path.relative(folder, p);
+  // Outside: "..", or "../…" (not a folder named "..scratch").
+  const outside = rel === '..' || rel.startsWith('..' + path.sep);
+  return !outside && !path.isAbsolute(rel);
 }
 
 export function decidePlacement(f: PlaceFacts): PlaceDecision {
@@ -128,4 +146,36 @@ export function followsInto(f: { otherWindow: boolean; mode: WindowMode; hub: bo
     return false;
   }
   return true;
+}
+
+/**
+ * Which of the folders this extension added (`managed`: path and the space label it was named after) belong to a
+ * space that's gone from Herdr, so they leave the window. A folder stays while some space is still in it (its
+ * folder, or a subfolder its shell `cd`'d into), had it here (`remembered`: space id → the folder it had), or has
+ * the label it was named after (ids change across Herdr restarts). Paths are normalized by the caller.
+ */
+export function closedSpaceFolders(
+  managed: readonly { path: string; name: string }[],
+  spaces: readonly { id: string; label: string; cwd?: string }[],
+  remembered: ReadonlyMap<string, string>,
+): string[] {
+  const live = new Set(spaces.map((s) => s.id));
+  return managed
+    .filter((f) => {
+      for (const s of spaces) {
+        if (s.label === f.name) {
+          return false;
+        }
+        if (s.cwd && contains(f.path, s.cwd)) {
+          return false;
+        }
+      }
+      for (const [id, folder] of remembered) {
+        if (live.has(id) && folder === f.path) {
+          return false;
+        }
+      }
+      return true;
+    })
+    .map((f) => f.path);
 }

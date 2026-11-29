@@ -2,6 +2,7 @@
 // src/sidebar/panel.ts posts (built by src/sidebar/viewState.ts, where the decisions live and are tested).
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { ViewState } from '../../src/sidebar/viewState';
+import { shareEqual } from '../../src/util/share';
 import { post, ready, useUiState } from './host';
 import { AgentRow } from './Rows';
 import { SpacesSection } from './Spaces';
@@ -39,8 +40,15 @@ function Counters({ state }: { state: ViewState }) {
           );
           if (s === 'blocked' || s === 'done') {
             return (
-              <button key={s} className={`stat st-${s}`} title="Jump to the agent that needs you" onClick={() => post('attention')}>
+              <button
+                key={s}
+                className={`stat st-${s}`}
+                title={`Jump to the next ${s} agent`}
+                aria-label={`${t[s]} ${s}: jump to the next ${s} agent`}
+                onClick={() => post('attention', { status: s })}
+              >
                 {inner}
+                <Icon name="chevron-right" />
               </button>
             );
           }
@@ -108,7 +116,8 @@ export function App() {
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.data?.type === 'state') {
-        setState(e.data.state as ViewState);
+        // Unchanged parts keep their objects, so the memoized cards and rows that show them skip the redraw.
+        setState((prev) => shareEqual(prev, e.data.state as ViewState));
       }
     };
     window.addEventListener('message', onMessage);
@@ -140,7 +149,7 @@ export function App() {
       </>
     );
   }
-  let body = `body frames-${state.framedRows}`;
+  let body = 'body';
   if (state.connection.kind === 'reconnecting') {
     body += ' stale';
   }
@@ -151,7 +160,7 @@ export function App() {
       <div className={body}>
         {state.attention.length > 0 && (
           <>
-            <div className="section-label">
+            <div className="section-label" role="heading" aria-level={2}>
               Needs you <span className="count">{state.attention.length}</span>
             </div>
             <div className="attention">

@@ -1,11 +1,15 @@
 // Agent and shell rows: two lines (name + status, then one line of context); the chevron reveals the rest.
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import type { DragEvent, KeyboardEvent, ReactNode } from 'react';
 import type { PaneView } from '../../src/sidebar/viewState';
-import { post, useNow } from './host';
+import { post, useClock } from './host';
 import { AgentLogo, Icon, IconButton, menuContext, pressable, Since } from './ui';
 
 const STATUS_LABEL: Record<string, string> = { blocked: 'Blocked', done: 'Done', working: 'Working', idle: 'Idle', unknown: 'Unknown' };
+/** The pill's icon for the states that need you, the same as the counters': the state reads without its color. */
+const NEEDS_ICON: Record<string, string> = { blocked: 'warning', done: 'pass-filled' };
+/** An agent that turned blocked or done this recently flashes its frame, so the change catches the eye. */
+const FRESH_MS = 8000;
 /** A shell counts as showing live output this long after its output last changed. */
 const LIVE_MS = 12000;
 
@@ -56,6 +60,8 @@ export function shellState(p: PaneView, now: number): ShellState {
  */
 export interface Reorder {
   group: string;
+  /** Changes with the list it moves in (its ids): a memoized row whose Reorder has the same key needs no new one. */
+  key: string;
   move(id: string, target: string, after: boolean): void;
   step(id: string, by: number): void;
 }
@@ -271,13 +277,18 @@ function Lines({ lines }: { lines: string[] }) {
   );
 }
 
-export function AgentRow(props: RowProps) {
+function AgentRowView(props: RowProps) {
   const { p } = props;
   const open = props.attention || (props.expanded && p.more);
   const status = p.status ?? 'unknown';
   let cls = `agent st-${status}`;
   if (p.framed && !props.attention) {
     cls += ' framed';
+  }
+  // Checked when the row draws, not on a clock: the flash is a fixed animation, so the class staying on a little
+  // longer changes nothing, and it only starts again once the class came off and back.
+  if (NEEDS_ICON[status] && p.since !== undefined && Date.now() - p.since < FRESH_MS) {
+    cls += ' fresh';
   }
   let logoCls = 'avatar';
   if (p.agentKind) {
@@ -286,6 +297,7 @@ export function AgentRow(props: RowProps) {
   const pill = (
     <span className="state">
       {status === 'working' && <Icon name="sync" spin />}
+      {NEEDS_ICON[status] && <Icon name={NEEDS_ICON[status]} />}
       {p.stateLabel ?? STATUS_LABEL[status] ?? status}
       {p.since && ' '}
       {p.since && <Since t={p.since} />}
@@ -354,7 +366,7 @@ export function AgentRow(props: RowProps) {
       className={cls}
       label={`${p.name}, ${p.stateLabel ?? STATUS_LABEL[status] ?? status}`}
       avatar={
-        <div className={logoCls}>
+        <div className={logoCls} aria-hidden="true">
           <AgentLogo kind={p.agentKind} fallback={p.agentKind || p.name || '?'} />
         </div>
       }
@@ -381,6 +393,8 @@ export function AgentRow(props: RowProps) {
 }
 
 const SHELL_PILL: Record<ShellState, string> = { live: 'live output', running: 'running', prompt: 'at prompt', failed: 'error', unknown: '…' };
+/** What a screen reader says for the pill: "…" (not checked yet, or the sidebar was hidden) says nothing aloud. */
+const SHELL_SPOKEN: Record<ShellState, string> = { ...SHELL_PILL, unknown: 'state not known yet' };
 
 function Cmd({ sigil, text, typed }: { sigil: string; text: string; typed?: boolean }) {
   let cls = 'cmd';
@@ -395,10 +409,9 @@ function Cmd({ sigil, text, typed }: { sigil: string; text: string; typed?: bool
   );
 }
 
-export function ShellRow(props: RowProps) {
+function ShellRowView(props: RowProps) {
   const { p } = props;
-  const now = useNow();
-  const st = shellState(p, now);
+  const st = useClock((now) => shellState(p, now));
   const sh = p.shell;
   // One line of context: what runs now, else the last command, else what's typed.
   let main: ReactNode = null;
@@ -429,9 +442,9 @@ export function ShellRow(props: RowProps) {
       {...props}
       expanded={open}
       className={`shell sh-${st}`}
-      label={`${p.name}, shell, ${SHELL_PILL[st]}`}
+      label={`${p.name}, shell, ${SHELL_SPOKEN[st]}`}
       avatar={
-        <div className="avatar">
+        <div className="avatar" aria-hidden="true">
           <Icon name="terminal" />
         </div>
       }
@@ -450,3 +463,14 @@ export function ShellRow(props: RowProps) {
     />
   );
 }
+
+/**
+ * A row redraws only when what it shows changed: its pane (the same object while unchanged, shareEqual() in App.tsx),
+ * whether it's open, and the list it moves in. `onExpand` is left out: it's made anew each time but always does the
+ * same (it changes this row's open state through the stable `update`).
+ */
+function sameRow(a: RowProps, b: RowProps): boolean {
+  return a.p === b.p && a.expanded === b.expanded && a.attention === b.attention && a.reorder?.key === b.reorder?.key;
+}
+export const AgentRow = memo(AgentRowView, sameRow);
+export const ShellRow = memo(ShellRowView, sameRow);

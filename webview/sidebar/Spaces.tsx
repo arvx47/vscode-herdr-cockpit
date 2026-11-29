@@ -1,24 +1,30 @@
 // The Spaces section: "This window" / "Other spaces" (or one list), space cards with their git line, agents and
 // a foldable Shells group.
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { memo, useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import type { SpaceView, ViewState } from '../../src/sidebar/viewState';
 import { ago } from '../../src/util/format';
-import { post, postReorder, postSpaceOrder, useNow, type UiState } from './host';
+import { post, postReorder, postShownSpaces, postSpaceOrder, useClock, type UiState } from './host';
 import { AgentRow, keepFocus, type Reorder, shellState, ShellRow, useDragMove } from './Rows';
 import { FoldHeading, Icon, IconButton, menuContext, plural, pressable } from './ui';
 
 type Update = (change: (ui: UiState) => UiState) => void;
 
-/** Branch · last commit · upstream sync · working-tree state, which doubles as the space's Review button. */
+/** Branch · last commit · upstream sync (its own badge) · working-tree state, which doubles as the space's Review button. */
 function GitLine({ sp }: { sp: SpaceView }) {
-  const now = useNow();
+  const commitAt = sp.git?.lastCommit?.at;
+  const age = useClock((now) => {
+    if (commitAt === undefined) {
+      return '';
+    }
+    return ago(now - commitAt);
+  });
   const g = sp.git;
   if (!g) {
     return null;
   }
   let last = 'No commits yet';
   if (g.lastCommit) {
-    last = `Last commit ${ago(now - g.lastCommit.at)} ago: ${g.lastCommit.subject}`;
+    last = `Last commit ${age} ago: ${g.lastCommit.subject}`;
   }
   let worktree = '';
   let branchIcon = 'git-branch';
@@ -30,16 +36,16 @@ function GitLine({ sp }: { sp: SpaceView }) {
     <span className="m branch" title={`${worktree}Branch ${g.branch}\n${last}`}>
       <Icon name={branchIcon} />
       <span className="bn">{g.branch || '?'}</span>
-      {g.lastCommit && <span className="age">{ago(now - g.lastCommit.at)} ago</span>}
+      {g.lastCommit && <span className="age">{age} ago</span>}
     </span>
   );
   let sync: ReactNode = null;
   if (g.detached) {
     sync = null;
   } else if (!g.upstream) {
-    // Just the icon: most local branches have no upstream, and the words on every card were noise.
+    // Just the icon (in its badge): most local branches have no upstream, and the words on every card were noise.
     sync = (
-      <span className="m muted" role="img" aria-label="No upstream" title="No upstream: this branch doesn't track a remote branch (never pushed, or pushed without -u)">
+      <span className="m muted badge" role="img" aria-label="No upstream" title="No upstream: this branch doesn't track a remote branch (never pushed, or pushed without -u)">
         <Icon name="cloud-upload" />
       </span>
     );
@@ -52,7 +58,7 @@ function GitLine({ sp }: { sp: SpaceView }) {
       parts.push(`${plural(g.behind, 'commit')} to pull`);
     }
     sync = (
-      <span className="m sync" title={`${parts.join(', ')} (${g.upstream})`}>
+      <span className="m sync badge" title={`${parts.join(', ')} (${g.upstream})`}>
         {!!g.ahead && <Icon name="arrow-up" />}
         {!!g.ahead && g.ahead}
         {!!g.behind && <Icon name="arrow-down" />}
@@ -61,7 +67,7 @@ function GitLine({ sp }: { sp: SpaceView }) {
     );
   } else {
     sync = (
-      <span className="m muted" title={`Up to date with ${g.upstream}`}>
+      <span className="m muted badge" title={`Up to date with ${g.upstream}`}>
         <Icon name="check" />
         synced
       </span>
@@ -125,7 +131,7 @@ function GitLine({ sp }: { sp: SpaceView }) {
         )}
         {!!g.modified && (
           <span className="g-modified">
-            <Icon name="circle-filled" />
+            <Icon name="circle-outline" />
             {g.modified} modified
           </span>
         )}
@@ -145,9 +151,10 @@ function GitLine({ sp }: { sp: SpaceView }) {
 }
 
 /** Moving items within one list (`ids` in the order they show); `save` gets the list's new order. */
-function listReorder(group: string, ids: string[], save: (ids: string[]) => void): Reorder {
+function listReorder(group: string, ids: string[], save: (ids: string[]) => void, also: string[] = []): Reorder {
   return {
     group,
+    key: `${group}:${ids.join(' ')}|${also.join(' ')}`,
     move(id, target, after) {
       const rest = ids.filter((x) => x !== id);
       let at = rest.indexOf(target);
@@ -190,6 +197,8 @@ function reorderOf(sp: SpaceView, list: 'agents' | 'shells'): Reorder | undefine
       }
       postReorder(sp.id, order);
     },
+    // The other list goes into what's saved too: a change there is a new Reorder.
+    [...sp.agents, ...sp.shells].map((p) => p.id),
   );
 }
 
@@ -206,13 +215,14 @@ function spacesReorder(section: string, spaces: SpaceView[]): Reorder | undefine
 }
 
 function ShellGroup({ sp, ui, update }: { sp: SpaceView; ui: UiState; update: Update }) {
-  const now = useNow();
+  // Joined into one string so the group redraws only when a shell's state changes, not every second.
+  const statesKey = useClock((now) => sp.shells.map((p) => shellState(p, now)).join(' '));
   if (!sp.shells.length) {
     return null;
   }
   const open = ui.shellsOpen[sp.id] ?? sp.shellsDefaultOpen;
   const shellOrder = reorderOf(sp, 'shells');
-  const states = sp.shells.map((p) => shellState(p, now));
+  const states = statesKey.split(' ');
   const running = states.filter((s) => s === 'live' || s === 'running').length;
   const failed = states.filter((s) => s === 'failed').length;
   let groupCls = 'group';
@@ -297,7 +307,7 @@ interface CardProps {
   spacesReordered: boolean;
 }
 
-function SpaceCard({ sp, ui, update, showShells, worktrees, reorder, spacesReordered }: CardProps) {
+function SpaceCardView({ sp, ui, update, showShells, worktrees, reorder, spacesReordered }: CardProps) {
   const drag = useDragMove(sp.id, reorder);
   // New worktree, when the driver makes worktree spaces.
   const repo = !!sp.git && worktrees;
@@ -309,6 +319,10 @@ function SpaceCard({ sp, ui, update, showShells, worktrees, reorder, spacesReord
   }
   if (sp.focused) {
     cls += ' herdr-focused';
+  }
+  // Another window's or no window's: a working agent's icon stays still there (panel.css), only this window's spin.
+  if (!sp.here) {
+    cls += ' not-here';
   }
   let chev = 'chev';
   if (!open) {
@@ -354,6 +368,16 @@ function SpaceCard({ sp, ui, update, showShells, worktrees, reorder, spacesReord
   if (sp.elsewhere) {
     openTitle = 'Bring forward the window that has this space open';
   }
+  // Spoken for the name ("web-app, 1 blocked, 2 working"): collapsed, the status dots are all that shows it.
+  const counts = new Map<string, number>();
+  for (const a of sp.agents) {
+    const st = a.status ?? 'unknown';
+    counts.set(st, (counts.get(st) ?? 0) + 1);
+  }
+  let spoken = sp.label;
+  if (counts.size) {
+    spoken += `, ${[...counts].map(([st, n]) => `${n} ${st}`).join(', ')}`;
+  }
   const openSpace = () => {
     setOpen(true);
     post('switch', { spaceId: sp.id });
@@ -371,10 +395,10 @@ function SpaceCard({ sp, ui, update, showShells, worktrees, reorder, spacesReord
           <Icon name="chevron-down" />
         </span>
         {/* The keyboard's and screen readers' button: the card's own buttons sit beside it, not inside it. */}
-        <span className="space-name" {...pressable(() => setOpen(!open), { expanded: open, onKey })}>
+        <span className="space-name" aria-label={spoken} {...pressable(() => setOpen(!open), { expanded: open, onKey })}>
           {sp.label}
         </span>
-        <span className="dots">
+        <span className="dots" aria-hidden="true">
           {sp.agents.map((a) => (
             <span key={a.id} className={`dot st-${a.status ?? 'unknown'}`} title={`${a.name}: ${a.status}`} />
           ))}
@@ -423,6 +447,19 @@ function SpaceCard({ sp, ui, update, showShells, worktrees, reorder, spacesReord
     </section>
   );
 }
+
+/** A card redraws only when its space, the sidebar's fold state or its section's order changed (see sameRow in Rows.tsx). */
+const SpaceCard = memo(
+  SpaceCardView,
+  (a: CardProps, b: CardProps) =>
+    a.sp === b.sp &&
+    a.ui === b.ui &&
+    a.update === b.update &&
+    a.showShells === b.showShells &&
+    a.worktrees === b.worktrees &&
+    a.spacesReordered === b.spacesReordered &&
+    a.reorder?.key === b.reorder?.key,
+);
 
 function NoSpaceCard({ name, canAdd }: { name: string; canAdd: boolean }) {
   return (
@@ -487,8 +524,36 @@ function useActiveRow(state: ViewState, update: Update) {
   }, [row?.id]);
 }
 
+/** The spaces whose rows show: the card is open, and so is its section (Other windows / Other spaces). */
+function shownSpaces(state: ViewState, ui: UiState): string[] {
+  const { layout } = state;
+  const elsewhereOpen = ui.elsewhereOpen ?? layout.othersOpenByDefault;
+  const othersOpen = ui.othersOpen ?? layout.othersOpenByDefault;
+  return state.spaces
+    .filter((sp) => {
+      let sectionOpen = true;
+      if (layout.split && !sp.here) {
+        sectionOpen = othersOpen;
+        if (sp.elsewhere) {
+          sectionOpen = elsewhereOpen;
+        }
+      }
+      return sectionOpen && (ui.open[sp.id] ?? sp.defaultOpen);
+    })
+    .map((sp) => sp.id);
+}
+
 export function SpacesSection({ state, ui, update }: { state: ViewState; ui: UiState; update: Update }) {
   useActiveRow(state, update);
+  // Tell the extension which spaces show, so it reads only their panes every 4s.
+  const shownKey = shownSpaces(state, ui).join(' ');
+  useEffect(() => {
+    let ids: string[] = [];
+    if (shownKey) {
+      ids = shownKey.split(' ');
+    }
+    postShownSpaces(ids);
+  }, [shownKey]);
   const cards = (section: string, spaces: SpaceView[]) => {
     const reorder = spacesReorder(section, spaces);
     const card = (sp: SpaceView) => (
@@ -532,12 +597,17 @@ export function SpacesSection({ state, ui, update }: { state: ViewState; ui: UiS
     const othersOpen = ui.othersOpen ?? layout.othersOpenByDefault;
     body = (
       <>
-        {(here.length > 0 || layout.noSpaceHere) && <div className="sub-label">This window</div>}
+        {(here.length > 0 || layout.noSpaceHere) && (
+          <div className="sub-label" role="heading" aria-level={3}>
+            This window
+          </div>
+        )}
         {layout.noSpaceHere && <NoSpaceCard name={layout.noSpaceHere.name} canAdd={layout.noSpaceHere.canAdd} />}
         {cards('here', here)}
         {elsewhere.length > 0 && (
           <FoldHeading
             className="sub-label others-label"
+            level={3}
             open={elsewhereOpen}
             title="Spaces open in another window: Open brings that window forward"
             onToggle={() => update((u) => ({ ...u, elsewhereOpen: !elsewhereOpen }))}
@@ -549,6 +619,7 @@ export function SpacesSection({ state, ui, update }: { state: ViewState; ui: UiS
         {others.length > 0 && (
           <FoldHeading
             className="sub-label others-label"
+            level={3}
             open={othersOpen}
             title="Spaces in Herdr that no window has open yet"
             onToggle={() => update((u) => ({ ...u, othersOpen: !othersOpen }))}
@@ -579,7 +650,7 @@ export function SpacesSection({ state, ui, update }: { state: ViewState; ui: UiS
   }
   return (
     <>
-      <div className="section-label">
+      <div className="section-label" role="heading" aria-level={2}>
         Spaces
         <button className="icon-btn label-btn" title="New space: in a folder, or on a git worktree (new, or one that has no space)" aria-label="New space" onClick={() => post('newSpace')}>
           <Icon name="add" />

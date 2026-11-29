@@ -164,12 +164,15 @@ async function load(cwd: string): Promise<GitInfo | undefined> {
   return info;
 }
 
-/** Returns cached info immediately (possibly stale/undefined) and refreshes in the background. */
-export function gitInfo(cwd: string | undefined, onUpdate: () => void): GitInfo | undefined {
+/**
+ * Returns cached info immediately (possibly stale/undefined) and refreshes in the background. `refresh` false: only
+ * what's cached (a folded space's: nobody sees it, so git doesn't run for it).
+ */
+export function gitInfo(cwd: string | undefined, onUpdate: () => void, refresh = true): GitInfo | undefined {
   if (!cwd) return undefined;
   const now = Date.now();
   const entry = cache.get(cwd);
-  if (entry && (now - entry.at < TTL_MS || entry.pending)) return entry.info;
+  if (!refresh || (entry && (now - entry.at < TTL_MS || entry.pending))) return entry?.info;
   const e = entry ?? { at: 0 };
   e.pending = load(cwd).then((info) => {
     const changed = JSON.stringify(info) !== JSON.stringify(e.info);

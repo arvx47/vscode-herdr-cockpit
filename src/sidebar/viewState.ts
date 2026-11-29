@@ -174,11 +174,6 @@ export interface ViewState {
   attention: PaneView[];
   /** The Needs you section is on; when off, blocked and done agents are framed in their space instead (PaneView.needs). */
   needsYou: boolean;
-  /**
-   * herdr.framedRows: how a framed agent row in a space looks (PaneView.framed). `outline`: the border in its status
-   * color and no fill, so only the row of the tab you're in has a background; `filled`: a tinted fill too.
-   */
-  framedRows: FramedRows;
   spaces: SpaceView[];
   /** You dragged spaces into an order of your own (ViewInputs.spaceOrder; a card's menu offers Reset Space Order). */
   spacesReordered: boolean;
@@ -202,7 +197,8 @@ export interface ViewInputs {
   model?: Model;
   showShells: boolean;
   since(paneId: string): number | undefined;
-  git(cwd: string | undefined): GitInfo | undefined;
+  /** git status of a folder of `space` (the space says whether it's worth refreshing: shown, or this window's). */
+  git(cwd: string | undefined, space: Space): GitInfo | undefined;
   mounted(space: Space): boolean;
   attached(paneId: string): boolean;
   activity(paneId: string): PaneActivity | undefined;
@@ -233,16 +229,11 @@ export interface ViewInputs {
   elsewhere?(space: Space): boolean;
   /** herdr.showNeedsYou: list blocked and done agents in a "Needs you" section (default false, as the setting). */
   needsYou?: boolean;
-  /** See ViewState.framedRows (default `outline`, as the setting). */
-  framedRows?: FramedRows;
   /** See ViewState.thisWindow. */
   thisWindow?: { name: string };
   /** The pane of the Herdr tab you're in, or were in last (`now` false): see PaneView.active. */
   activePane?: { id: string; now: boolean };
 }
-
-/** herdr.framedRows: see ViewState.framedRows. */
-export type FramedRows = 'outline' | 'filled';
 
 /**
  * Spaces with an agent working or waiting on you first, then the most recently active; ties keep Herdr's order.
@@ -692,7 +683,7 @@ function agentView(space: Space, tab: Tab | undefined, p: Pane, i: ViewInputs): 
     preview = [];
   }
   const cwd = ownCwd(p, space);
-  const git = i.git(p.cwd ?? space.cwd);
+  const git = i.git(p.cwd ?? space.cwd, space);
   const reviewable = !git || git.changes > 0 || !!space.worktree?.is_linked_worktree;
   const request = i.request?.(p.id);
   const summary = i.summary?.(p.id);
@@ -852,7 +843,7 @@ export function buildViewState(i: ViewInputs): ViewState {
       defaultOpen: mounted || sp.focused || sp.counts.blocked + sp.counts.done > 0,
       shellsDefaultOpen: shells.length <= 3,
       counts: { ...sp.counts },
-      git: i.git(sp.cwd),
+      git: i.git(sp.cwd, sp),
       folder: folderLine(sp, all),
       worktree: !!sp.worktree?.is_linked_worktree,
       tokens: Object.values(sp.tokens),
@@ -921,7 +912,6 @@ export function buildViewState(i: ViewInputs): ViewState {
     totals,
     attention,
     needsYou,
-    framedRows: i.framedRows ?? 'outline',
     spaces: listed,
     spacesReordered: !!i.spaceOrder?.length,
     layout,

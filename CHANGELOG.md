@@ -5,6 +5,18 @@ Versions up to 0.1.2 were published as **Herdr Hub** (`sriharirao.herdr-hub`).
 
 From 0.4.0 this fork is published as **Herdr Workspaces** (`arvx47.herdr-workspaces`), separately from upstream Herdr Cockpit (`sriharirao.herdr-cockpit`, 0.2.x).
 
+## 0.4.2
+
+- **One window per pane.** Opening a pane that another window already has a tab for, or that's in a space another window has open, asks first, with **Go to Window** to switch there. Before, two windows could keep taking the same pane from each other, which made typing slow and could stop selected text from being highlighted.
+- **Typing stays fast after a reload.** The window removes the folders it added for spaces that are gone from Herdr. A space whose folder is your home folder, or a folder above it, asks before it's added or opened in a new window, so other extensions don't search all your files.
+- **Less work in the background.** A tab hidden for 30 seconds pauses its stream and connects again when you show it or type in it. Panes and git are only read for this window's spaces and the ones unfolded in its sidebar, and unchanged sidebar rows aren't redrawn.
+- **Home-folder spaces are sorted correctly.** A space at your home folder, or above it, no longer makes every other space count as part of this window.
+- **Clearer sidebar rows.** Framed rows are tinted in their status color, the row of the tab you're in has its own border and a stronger fill, and rows keep their size when their status changes. `herdr.framedRows` is gone.
+- **Better accessibility.** Screen readers get section headings and the states of the agents in a folded card, and small buttons are easier to click. The blocked and done counters each jump through the agents in their own state.
+- **Worktrees are grouped under their repository by default** (`herdr.groupWorktrees`).
+- **New worktree starts with** (`herdr.newWorktreeStartsWith`) can name a row of the agent list, such as `Claude (work)`, and uses that row's variables.
+- **Old settings removed**: the two auto-attach settings replaced by `herdr.autoAttach` (a `false` value carries over once) and the old `herdr.agentProfiles`.
+
 ## 0.4.1
 
 - **New logo**: editor panes gathered inside one frame, with a matching one-color icon for the sidebar and the help tab.

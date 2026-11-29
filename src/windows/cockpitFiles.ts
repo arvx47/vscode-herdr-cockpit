@@ -23,6 +23,8 @@ export interface CockpitFilesDeps {
   conn(): Conn;
   /** The space of this window's tabs, and how many tabs it has. */
   tabs(): { space?: string; count: number };
+  /** The panes this window has a live tab for. */
+  panes(): string[];
 }
 
 export class CockpitFiles implements vscode.Disposable {
@@ -96,7 +98,8 @@ export class CockpitFiles implements vscode.Disposable {
         focus = folders[0];
       }
       const spaces = (this.deps.model()?.spaces ?? []).filter((s) => this.deps.isOpenHere(s)).map((s) => s.label);
-      const rec: WindowRecord = { ...me, socket: this.deps.socketPath(), folders, spaces, ...(focus && { focus }), labels: true, updated: 0 };
+      const panes = this.deps.panes();
+      const rec: WindowRecord = { ...me, socket: this.deps.socketPath(), folders, spaces, panes, ...(focus && { focus }), labels: true, updated: 0 };
       const key = JSON.stringify(rec);
       if (key === this.lastWindowRecord) {
         return;

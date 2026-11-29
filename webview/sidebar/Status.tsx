@@ -32,15 +32,9 @@ function PathLine({ label, path }: { label: string; path?: string }) {
 /** Help, diagnostics and Cockpit setup: on every connection screen, including while it's still connecting. */
 function Links() {
   const link = (act: string, label: string) => (
-    <a
-      href="#"
-      onClick={(e) => {
-        e.preventDefault();
-        post(act);
-      }}
-    >
+    <button className="link-btn" onClick={() => post(act)}>
       {label}
-    </a>
+    </button>
   );
   return (
     <p className="links">
@@ -81,6 +75,15 @@ export function Disconnected({ state }: { state: ViewState }) {
   let unreachable = "The server is running but didn't respond.";
   if (c.detail) {
     unreachable = `The server is running but didn't respond: ${c.detail}.`;
+  }
+  // Without a version or protocol from Herdr, the sentence leaves them out rather than printing "?".
+  let herdrName = 'This Herdr';
+  if (c.version) {
+    herdrName = `Herdr ${c.version}`;
+  }
+  let protocolName = 'another protocol';
+  if (c.protocol !== undefined) {
+    protocolName = `protocol ${c.protocol}`;
   }
   const screens: Record<string, Screen> = {
     'not-installed': {
@@ -136,8 +139,7 @@ export function Disconnected({ state }: { state: ViewState }) {
       title: "This Herdr version isn't compatible",
       text: (
         <>
-          Herdr {c.version || '?'} speaks protocol {c.protocol ?? '?'}; {EXTENSION_NAME} expects {c.expectedProtocol}. Update Herdr (<code>herdr update</code>) or Herdr
-          Cockpit.
+          {herdrName} speaks {protocolName}; {EXTENSION_NAME} expects protocol {c.expectedProtocol}. Update Herdr (<code>herdr update</code>) or {EXTENSION_NAME}.
         </>
       ),
       buttons: <Btn act="refresh" label="Retry" primary />,
@@ -182,10 +184,14 @@ export function Banner({ state }: { state: ViewState }) {
     );
   }
   if (c.kind === 'connected' && c.protocol && c.protocol !== c.expectedProtocol) {
+    let herdr = 'Herdr';
+    if (c.version) {
+      herdr = `Herdr ${c.version}`;
+    }
     return (
       <div className="banner warn" title={`${EXTENSION_NAME} was built against protocol ${c.expectedProtocol}`}>
         <Icon name="warning" />
-        Herdr {c.version || ''} uses protocol {c.protocol}; some details may be missing. Update {EXTENSION_NAME}.
+        {herdr} uses protocol {c.protocol}; some details may be missing. Update {EXTENSION_NAME}.
       </div>
     );
   }

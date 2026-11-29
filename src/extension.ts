@@ -10,7 +10,7 @@ import { allPanes, AgentStatus, countByStatus, findPane, Model, Pane, Space } fr
 import { HerdrPanel, PanelAction } from './sidebar/panel';
 import { SessionSync } from './state/sync';
 import { ActivityTarget, ActivityWatcher, describeProcess, isShellProcess, leaderProcess } from './state/activity';
-import { AgentNames, agentNameParts, buildViewState, FramedRows, herdrTabLabel, ownTabLabel, paneName, setAccountRows, setAgentNames, setProfileNames, TAB_PREFIX, tabName, ViewConnection, ViewInputs, ViewState } from './sidebar/viewState';
+import { AgentNames, agentNameParts, buildViewState, herdrTabLabel, ownTabLabel, paneName, setAccountRows, setAgentNames, setProfileNames, TAB_PREFIX, tabName, ViewConnection, ViewInputs, ViewState } from './sidebar/viewState';
 import { AgentProfile, isAccountRow, profileOfAgent, profileOfConfigDir, readAgentList, startingTable } from './agents/agentProfiles';
 import { agentLogo } from './agents/agentLogos';
 import { gitInfo, hasChanges, mainBranch, worktreeState } from './util/gitInfo';
@@ -89,13 +89,6 @@ export function activate(ctx: vscode.ExtensionContext) {
   // When did each agent enter its current state? (observed locally; Herdr exposes only a sequence number)
   const stateSince = new Map<string, { status?: AgentStatus; at: number }>();
   const showShells = () => cfg().get<boolean>('showShellPanes', true);
-  /** herdr.framedRows: anything but `filled` is the outline (the default). */
-  const framedRows = (): FramedRows => {
-    if (cfg().get<string>('framedRows', 'outline') === 'filled') {
-      return 'filled';
-    }
-    return 'outline';
-  };
   /**
    * Change a setting where its current value comes from: a toggle written to the user settings does nothing
    * while the workspace sets the value.
@@ -119,7 +112,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     }
     const id = PANEL_COMMANDS[a.command];
     if (id) {
-      vscode.commands.executeCommand(id, { spaceId: a.spaceId, paneId: a.paneId, account: a.account } satisfies Target);
+      vscode.commands.executeCommand(id, { spaceId: a.spaceId, paneId: a.paneId, account: a.account, status: a.status } satisfies Target);
     }
   });
   const activity = new ActivityWatcher(backend);
@@ -242,7 +235,14 @@ export function activate(ctx: vscode.ExtensionContext) {
   const isHubWindow = () => hubFiles.includes(vscode.workspace.workspaceFile?.fsPath ?? '');
   const isManagedWindow = () => isHubWindow() || ctx.workspaceState.get<boolean>(MANAGED_KEY, false);
   // git reads each repo's own config; only run it once the window is trusted (see gitInfo.ts).
-  const git = (cwd?: string) => (vscode.workspace.isTrusted ? gitInfo(cwd, scheduleRender) : undefined);
+  // A space the sidebar doesn't show (folded) gets what's cached, without running git (polledSpaces()).
+  const git = (cwd?: string, space?: Space) => {
+    if (!vscode.workspace.isTrusted) {
+      return undefined;
+    }
+    const refresh = !space || polled(space);
+    return gitInfo(cwd, scheduleRender, refresh);
+  };
 
   // ---------- connection (sync.ts) ----------
   const socketPath = () => resolveSocketPath(cfg().get<string>('socketPath'));
@@ -623,7 +623,7 @@ export function activate(ctx: vscode.ExtensionContext) {
   function render() {
     const active = activePane();
     renderedActive = `${active?.id}:${active?.now}`;
-    flow.noteFolders(model);
+    flow.noteFolders(model, sync.conn.kind === 'connected');
     scheduleHubStatus();
     panel.update(
       buildViewState({
@@ -648,13 +648,12 @@ export function activate(ctx: vscode.ExtensionContext) {
         lastActive: (sp) => spaceActivity.get(sp.label),
         paneOrder: (sp) => paneOrder.get(sp.label),
         spaceOrder,
-        groupWorktrees: cfg().get<boolean>('groupWorktrees', false),
+        groupWorktrees: cfg().get<boolean>('groupWorktrees', true),
         // In the sidebar itself: the secondary sidebar shows a single view as a tab and drops its description.
         versions: versions(),
         here: (sp) => flow.isOpenHere(sp),
         elsewhere: (sp) => flow.isOpenElsewhere(sp),
         needsYou: cfg().get<boolean>('showNeedsYou', false),
-        framedRows: framedRows(),
         thisWindow: thisWindowView(),
         worktrees: backend.capabilities.worktrees,
         activePane: active,
@@ -686,6 +685,19 @@ export function activate(ctx: vscode.ExtensionContext) {
   // files are read twice and an older run's results land after a newer one's. A poll asked for meanwhile runs after.
   let activityRunning = false;
   let activityAgain = false;
+  /**
+   * The spaces whose panes the 4s poll reads (what they run, their screen, your last message): this window's, and
+   * the ones the sidebar shows unfolded. Every window polls on its own, so reading every pane of every space from each
+   * of them kept Herdr busy (two requests a pane every 4s, per window). Every space until the sidebar says.
+   */
+  function polledSpaces(): Space[] {
+    return (model?.spaces ?? []).filter(polled);
+  }
+  /** See polledSpaces(): this window's space, or one the sidebar shows (every space until it says). */
+  function polled(sp: Space): boolean {
+    const shown = panel.shownSpaces;
+    return !shown || shown.has(sp.id) || flow.isOpenHere(sp);
+  }
   async function pollActivity() {
     if (activityRunning) {
       activityAgain = true;
@@ -705,7 +717,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     if (!model || !panel.visible) {
       return;
     }
-    const targets: ActivityTarget[] = model.spaces.flatMap((sp) =>
+    const targets: ActivityTarget[] = polledSpaces().flatMap((sp) =>
       sp.tabs.flatMap((t) =>
         t.panes
           .filter((p) => p.isAgent || showShells())
@@ -719,6 +731,18 @@ export function activate(ctx: vscode.ExtensionContext) {
     }
   }
   const activityTimer = setInterval(pollActivity, 4000);
+  // A card or section unfolded: read its panes now rather than within 4s.
+  let shownBefore = '';
+  ctx.subscriptions.push(
+    panel.onDidChangeShownSpaces(() => {
+      const key = [...(panel.shownSpaces ?? [])].sort().join(' ');
+      if (key !== shownBefore) {
+        shownBefore = key;
+        void pollActivity();
+        scheduleRender(); // its git line too (folded, git didn't run for it)
+      }
+    }),
+  );
 
   // What each agent of this window is doing, in a sentence or two by Claude Haiku (herdr.agentDescription = summary:
   // it sends the end of the agent's screen to Claude, through the Claude Code login that agent uses).
@@ -809,7 +833,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       // One /rename reading budget for the whole poll, however many panes (sessionText.ts). One pane after another:
       // panes in the same folder read the same files, and their /rename offsets mustn't race.
       const budget = readBudget();
-      for (const { pane } of allPanes(model)) {
+      for (const pane of polledSpaces().flatMap((sp) => sp.agents)) {
         if (pane.agentKind !== 'claude' || !pane.cwd) {
           continue;
         }
@@ -926,7 +950,10 @@ export function activate(ctx: vscode.ExtensionContext) {
   let accountsRun: Promise<void> | undefined;
   let accountsAgain = false;
   let accountsKey = '';
-  let accountsAt = 0;
+  /** When each pane's account was last asked (each pane on its own schedule, see ACCOUNTS_RECHECK_MS). */
+  const accountsCheckedAt = new Map<string, number>();
+  /** Ask every pane now (after a reset, a loss, a changed agent list), even when none is due. */
+  let accountsForce = true;
   /** Bumped by forgetAccounts(): a check that started before it drops its answer (it's about the old panes). */
   let accountsGeneration = 0;
   /**
@@ -937,8 +964,9 @@ export function activate(ctx: vscode.ExtensionContext) {
   /** How long after reconnecting a check waits for panes Herdr didn't tell about before it counts as done. */
   let accountsStaleUntil = 0;
   /**
-   * The same panes are checked again at most this often (a switch inside a pane shows up then): every 10s while the
-   * sidebar shows, every minute otherwise, since every window runs this. New panes are checked at once.
+   * A pane is checked again at most this often (a switch inside a pane shows up then): every 10s for this window's
+   * spaces and the ones its sidebar shows unfolded (polled()) while the sidebar is visible, every minute otherwise,
+   * since every window runs this. New panes are checked at once.
    */
   const ACCOUNTS_RECHECK_MS = 10_000;
   const ACCOUNTS_RECHECK_HIDDEN_MS = 60_000;
@@ -976,33 +1004,56 @@ export function activate(ctx: vscode.ExtensionContext) {
       }
     }
     const key = candidates.map((p) => p.id).join();
-    let recheck = ACCOUNTS_RECHECK_HIDDEN_MS;
-    if (panel.visible) {
-      recheck = ACCOUNTS_RECHECK_MS;
-    }
-    if (key === accountsKey && Date.now() - accountsAt < recheck) {
+    const startedAt = Date.now();
+    const due = candidates.filter((p) => {
+      const at = accountsCheckedAt.get(p.id);
+      if (at === undefined) {
+        return true;
+      }
+      let every = ACCOUNTS_RECHECK_HIDDEN_MS;
+      const sp = m.spaces.find((x) => x.id === p.workspaceId);
+      if (panel.visible && sp && polled(sp)) {
+        every = ACCOUNTS_RECHECK_MS;
+      }
+      return startedAt - at >= every;
+    });
+    if (!accountsForce && key === accountsKey && !due.length) {
       return;
     }
+    accountsForce = false;
     accountsKey = key;
-    accountsAt = Date.now();
+    for (const id of accountsCheckedAt.keys()) {
+      if (!candidates.some((p) => p.id === id)) {
+        accountsCheckedAt.delete(id);
+      }
+    }
     const dirs = claudeAccounts().map((a) => a.configDir);
     const next = new Map<string, string>();
     // A few at a time, like the activity poll: tab restore and renames wait for this.
     const infos = new Map<string, Awaited<ReturnType<typeof backend.processInfo>> | undefined>();
-    for (let i = 0; i < candidates.length; i += 6) {
-      const batch = candidates.slice(i, i + 6);
+    for (let i = 0; i < due.length; i += 6) {
+      const batch = due.slice(i, i + 6);
       const got = await Promise.all(batch.map((p) => backend.processInfo(p.id).catch(() => undefined)));
       batch.forEach((p, j) => infos.set(p.id, got[j]));
     }
     // Herdr is down (no answer at all): nothing learned, so nothing changes and the next snapshot asks again. While
     // connected, a pane that can't be asked just has no account row, and the check counts as done.
-    if (candidates.length && !sync.connected && ![...infos.values()].some((info) => info !== undefined)) {
-      accountsKey = '';
-      accountsAt = 0;
+    if (due.length && !sync.connected && ![...infos.values()].some((info) => info !== undefined)) {
+      accountsForce = true;
+      accountsCheckedAt.clear();
       return;
     }
     let unanswered = false;
+    const asked = new Set(due.map((p) => p.id));
     for (const pane of candidates) {
+      if (!asked.has(pane.id)) {
+        // Not due yet: what it was last time.
+        const known = accountRows.get(pane.id);
+        if (known) {
+          next.set(pane.id, known);
+        }
+        continue;
+      }
       const info = infos.get(pane.id);
       if (!info) {
         unanswered = true;
@@ -1029,12 +1080,18 @@ export function activate(ctx: vscode.ExtensionContext) {
     if (generation !== accountsGeneration) {
       return;
     }
+    // Only now: a check that outlived a reset (above) mustn't mark the new panes as checked.
+    for (const p of due) {
+      if (infos.get(p.id)) {
+        accountsCheckedAt.set(p.id, startedAt);
+      }
+    }
     if (accountsStale && unanswered && Date.now() < accountsStaleUntil) {
       // After a loss, a pane Herdr didn't tell about yet: not done, so its tab and Herdr's label keep waiting rather
       // than flip to the plain name and back. Asked again on the next snapshot, for 15s at most (a pane that never
       // answers mustn't hold Herdr's labels back for good).
-      accountsKey = '';
-      accountsAt = 0;
+      accountsForce = true;
+      accountsCheckedAt.clear();
     } else {
       accountsStale = false;
     }
@@ -1057,8 +1114,8 @@ export function activate(ctx: vscode.ExtensionContext) {
   /** A check running now drops its answer, and the next one runs at once. */
   function resetAccountCheck() {
     accountsGeneration++;
-    accountsKey = '';
-    accountsAt = 0;
+    accountsForce = true;
+    accountsCheckedAt.clear();
   }
   /**
    * Tab names now (a tab opened meanwhile is then renamed when its account is known), and Herdr's labels once the
@@ -1289,19 +1346,15 @@ export function activate(ctx: vscode.ExtensionContext) {
    */
   function startingAgentTable(): Record<string, string> | undefined {
     const agents = cfg().inspect<unknown>('agents')?.globalValue;
-    const oldProfiles = cfg().inspect<unknown>('agentProfiles')?.globalValue;
     const saved = ctx.globalState.get<boolean>(AGENT_LIST_SAVED_KEY, false);
-    if (saved && agents && typeof agents === 'object' && !Array.isArray(agents) && oldProfiles === undefined) {
+    if (saved && agents && typeof agents === 'object' && !Array.isArray(agents)) {
       return undefined;
     }
-    return startingTable(agents, oldProfiles);
+    return startingTable(agents);
   }
   /** Write the starting list (startingAgentTable()) into the user settings, so the Settings page shows every row as yours. */
   async function saveStartingAgents(table: Record<string, string>) {
     await cfg().update('agents', table, vscode.ConfigurationTarget.Global);
-    if (cfg().inspect<unknown>('agentProfiles')?.globalValue !== undefined) {
-      await cfg().update('agentProfiles', undefined, vscode.ConfigurationTarget.Global);
-    }
     await ctx.globalState.update(AGENT_LIST_SAVED_KEY, true);
     log.appendLine(`agents: the list is in your user settings now (${Object.keys(table).join(', ')})`);
   }
@@ -1337,6 +1390,32 @@ export function activate(ctx: vscode.ExtensionContext) {
     }
     return accounts;
   }
+  /**
+   * herdr.autoAttach replaced herdr.autoAttachOnSwitch and herdr.autoAttachShells in 0.3.0; they're no longer
+   * declared (0.3.94). Turned into herdr.autoAttach once, where it isn't set (false = none, shells false = agents).
+   */
+  async function moveOldAutoAttach() {
+    const targets: [vscode.ConfigurationTarget, 'globalValue' | 'workspaceValue'][] = [[vscode.ConfigurationTarget.Global, 'globalValue']];
+    if (vscode.workspace.workspaceFile || vscode.workspace.workspaceFolders?.length) {
+      targets.push([vscode.ConfigurationTarget.Workspace, 'workspaceValue']);
+    }
+    for (const [target, at] of targets) {
+      if (cfg().inspect('autoAttach')?.[at] !== undefined) {
+        continue;
+      }
+      let mode: 'agents' | 'none' | undefined;
+      if (cfg().inspect<boolean>('autoAttachOnSwitch')?.[at] === false) {
+        mode = 'none';
+      } else if (cfg().inspect<boolean>('autoAttachShells')?.[at] === false) {
+        mode = 'agents';
+      }
+      if (mode) {
+        await cfg().update('autoAttach', mode, target);
+        log.appendLine(`herdr.autoAttach set to "${mode}" from the old auto-attach settings`);
+      }
+    }
+  }
+  void moveOldAutoAttach().catch(logError('autoAttach'));
   const starting = startingAgentTable();
   if (starting) {
     void saveStartingAgents(starting).catch(logError('agents'));
@@ -1506,7 +1585,7 @@ export function activate(ctx: vscode.ExtensionContext) {
         // Like a snapshot: not while the names after a reconnect aren't known yet.
         syncTabNames();
       }
-      if (e.affectsConfiguration('herdr.agents') || e.affectsConfiguration('herdr.agentProfiles')) {
+      if (e.affectsConfiguration('herdr.agents')) {
         // Reset in the Settings page: write the starting list again, so its rows are back as yours.
         const again = startingAgentTable();
         if (again) {
@@ -1514,7 +1593,8 @@ export function activate(ctx: vscode.ExtensionContext) {
         }
         profiles = undefined;
         agentProfiles();
-        accountsAt = 0; // the rows changed: look again now
+        accountsForce = true; // the rows changed: look again now
+        accountsCheckedAt.clear();
         if (model) {
           syncTabNames();
         }
@@ -1578,6 +1658,9 @@ export function activate(ctx: vscode.ExtensionContext) {
     vscode.window.tabGroups.onDidChangeTabs(activeChanged),
     vscode.window.tabGroups.onDidChangeTabGroups(activeChanged),
     vscode.window.onDidOpenTerminal(() => setTimeout(terminalContext, 200)), // adopted a moment after it opens
+    // The other windows learn which panes have a tab here (windowWithPane()): record it when tabs open or close.
+    vscode.window.onDidOpenTerminal(() => setTimeout(() => scheduleHubStatus(), 200)),
+    vscode.window.onDidCloseTerminal(() => scheduleHubStatus()),
     vscode.commands.registerCommand('herdr.terminal.find', tabAction('find')),
     vscode.commands.registerCommand('herdr.terminal.findNext', tabAction('find-next')),
     vscode.commands.registerCommand('herdr.terminal.findPrevious', tabAction('find-previous')),
@@ -1644,6 +1727,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     model: () => model,
     conn: () => sync.conn,
     tabs: () => ({ space: terms.spaces()[0], count: terms.count() }),
+    panes: () => terms.panes().map((p) => p.paneId).filter((id) => terms.has(id)),
   });
   scheduleHubStatus = () => files.schedule();
   ctx.subscriptions.push(files);

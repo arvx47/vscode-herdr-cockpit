@@ -28,6 +28,7 @@ import {
   writePendingLink,
   removeWindowRecord,
   WindowRecord,
+  windowWithPane,
   windowWithSpace,
   spacesWorkspaceFile,
   writeWindowRecord,
@@ -175,9 +176,17 @@ assert.strictEqual(windowWithSpace({ cwd: '/repos/db', label: 'db' }, self, home
 assert.strictEqual(windowWithSpace({ cwd: '/repos/api', label: 'api' }, { ...self, scheme: 'cursor' }, home, alive), undefined, "another editor's window");
 assert.strictEqual(windowWithSpace({ cwd: '/repos/old', label: 'old' }, self, home, alive), undefined, 'a window that quit');
 assert.ok(!fs.existsSync(path.join(home, '.herdr-cockpit', 'windows', 'vscode-4.json')), "a window that quit loses its record");
+// Panes with a tab open: a pane is used in one window at a time.
+writeWindowRecord(win(5, { panes: ['w1:p2'] }), home);
+writeWindowRecord(win(6, { panes: ['w1:p3'], socket: '/other' }), home);
+assert.strictEqual(windowWithPane('w1:p2', self, home, alive)?.pid, 5, 'the window with a tab for the pane');
+assert.strictEqual(windowWithPane('w1:p2', { ...self, pid: 5 }, home, alive), undefined, 'not this window itself');
+assert.strictEqual(windowWithPane('w1:p3', self, home, alive), undefined, "another Herdr session's window");
+assert.strictEqual(windowWithPane('w1:p9', self, home, alive), undefined, 'no window has it');
+assert.strictEqual(windowWithPane('w1:p2', self, home, (pid) => pid !== 5), undefined, 'a window that quit');
 removeWindowRecord('vscode', 2, home);
 assert.strictEqual(windowWithSpace({ cwd: '/repos/web', label: 'web' }, self, home, alive), undefined, 'removed on close');
-console.log('✓ windows: the one with a space, by folder or label, same editor and session, live only');
+console.log('✓ windows: the one with a space, by folder or label, or with a pane, same editor and session, live only');
 
 // ---------- Herdr tab labels: one writer, records shared ----------
 // Left: window 1 (/s) and 3 (/other); 4 quit.

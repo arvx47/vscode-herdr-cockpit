@@ -34,6 +34,12 @@ export interface PaneTab extends vscode.Pseudoterminal {
   takeBack(): void;
   /** One of the tab's own keys (only when ownKeys). */
   action(a: TabAction): void;
+  /** The tab has been hidden a while: stop receiving the pane's screen (a driver whose tabs cost nothing hidden has none). */
+  pause?(): void;
+  /** The tab shows again: receive the pane's screen again (and redraw it). */
+  resume?(): void;
+  /** When you last typed into the tab (Date.now()), so a tab in use isn't paused as hidden. */
+  readonly inputAt?: number;
 }
 
 /** Makes a driver's tab: for a pane id, or for a pane to create once the tab opens. `onEnded`: see `ended`. */
