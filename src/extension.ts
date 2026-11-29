@@ -10,7 +10,7 @@ import { allPanes, AgentStatus, countByStatus, findPane, Model, Pane, Space } fr
 import { HerdrPanel, PanelAction } from './sidebar/panel';
 import { SessionSync } from './state/sync';
 import { ActivityTarget, ActivityWatcher, describeProcess, isShellProcess, leaderProcess } from './state/activity';
-import { AgentNames, agentNameParts, buildViewState, herdrTabLabel, ownTabLabel, paneName, setAccountRows, setAgentNames, setProfileNames, TAB_PREFIX, tabName, ViewConnection, ViewInputs, ViewState } from './sidebar/viewState';
+import { AgentNames, buildViewState, editorTabName, herdrTabLabel, ownTabLabel, paneName, renamedTabName, setAccountRows, setAgentNames, setProfileNames, ViewConnection, ViewInputs, ViewState } from './sidebar/viewState';
 import { AgentProfile, isAccountRow, profileOfAgent, profileOfConfigDir, readAgentList, startingTable } from './agents/agentProfiles';
 import { agentLogo } from './agents/agentLogos';
 import { gitInfo, hasChanges, mainBranch, worktreeState } from './util/gitInfo';
@@ -130,10 +130,10 @@ export function activate(ctx: vscode.ExtensionContext) {
   const terms = new AttachTerminals(
     () => cfg().get<TerminalLocationSetting>('terminalLocation', 'editor'),
     (pane, startingAs) => {
-      const tab = model?.spaces.flatMap((s) => s.tabs).find((t) => t.id === pane.tabId);
+      const space = model?.spaces.find((s) => s.id === pane.workspaceId);
       const kind = pane.isAgent ? pane.agentKind : startingAs;
       return {
-        name: tabName(tab, pane),
+        name: editorTabName(space, pane),
         iconPath: agentIcon(kind) ?? new vscode.ThemeIcon(pane.isAgent ? 'hubot' : 'terminal'),
       };
     },
@@ -174,7 +174,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     terms,
     model: () => model,
     enabled: () => cfg().get<boolean>('restoreTabs', true),
-    tabName: (pane) => tabName(model?.spaces.flatMap((s) => s.tabs).find((t) => t.id === pane.tabId), pane),
+    tabName: (pane) => editorTabName(model?.spaces.find((s) => s.id === pane.workspaceId), pane),
     log: (line) => log.appendLine(line),
   });
   const flow: WindowFlow = new WindowFlow({
@@ -374,15 +374,8 @@ export function activate(ctx: vscode.ExtensionContext) {
   /** You renamed a Herdr tab: rename the shell's pane, or the agent, in Herdr to match. */
   async function renamedTabByUser(paneId: string, name: string) {
     const hit = paneOf({ paneId });
-    let label = name.trim();
-    // A shell's tab shows "Herdr: <name>", an agent's "<agent>: <name>"; Herdr gets only the name.
-    let prefix = TAB_PREFIX;
-    if (hit?.pane.isAgent) {
-      prefix = `${agentNameParts(hit.pane).base}:`;
-    }
-    if (label.toLowerCase().startsWith(prefix.toLowerCase())) {
-      label = label.slice(prefix.length).trim();
-    }
+    // The tab shows "<space> · <agent>: <name>" (a shell's "<space> · Herdr: <name>"); Herdr gets only the name.
+    const label = renamedTabName(hit?.space, hit?.pane, name);
     if (!hit || !label || !isConnected()) return;
     if (hit.pane.isAgent) {
       // Herdr agent names are identifiers (they're also CLI targets).
@@ -923,14 +916,14 @@ export function activate(ctx: vscode.ExtensionContext) {
     );
   }
 
-  /** Renamed in Herdr (TUI, CLI, sidebar), a new terminal title or herdr.agentNames: rename its tab here too, without focusing it. */
+  /** Renamed in Herdr (TUI, CLI, sidebar), a new terminal title, its space renamed or herdr.agentNames: rename its tab here too, without focusing it. */
   function syncNames(m: Model) {
     const seen = new Set<string>();
     for (const sp of m.spaces)
       for (const tab of sp.tabs)
         for (const p of tab.panes) {
           checkIcon(p);
-          const n = tabName(tab, p);
+          const n = editorTabName(sp, p);
           const was = paneNames.get(p.id);
           if (was !== undefined && was !== n && terms.has(p.id)) terms.rename(p.id, n);
           paneNames.set(p.id, n);

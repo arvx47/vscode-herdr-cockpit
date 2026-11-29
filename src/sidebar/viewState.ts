@@ -537,7 +537,7 @@ export function shellTabName(tabLabel: string): string {
   return tabLabel;
 }
 
-/** What every Herdr tab's name starts with, so they stand apart from the editor's own terminals. */
+/** What a shell's tab name starts with, so it stands apart from the editor's own terminals. */
 export { TAB_PREFIX };
 
 /** A Herdr tab's name from a pane's name: "Herdr: Fix login", "Herdr: Tab 2". */
@@ -546,8 +546,9 @@ export function herdrTabName(name: string): string {
 }
 
 /**
- * The VS Code tab's name. An agent's says which agent it is, then its session: "Claude: Fix login",
- * "Claude (work)" until the session has a title. A shell's starts with "Herdr:" ("Herdr: Tab 2").
+ * A pane's tab name within its space (Herdr's own tab labels use it as is; the VS Code tab's is editorTabName()).
+ * An agent's says which agent it is, then its session: "Claude: Fix login", "Claude (work)" until the session has
+ * a title. A shell's starts with "Herdr:" ("Herdr: Tab 2").
  */
 export function tabName(tab: Tab | undefined, p: Pane): string {
   if (p.isAgent) {
@@ -558,6 +559,41 @@ export function tabName(tab: Tab | undefined, p: Pane): string {
     return base;
   }
   return herdrTabName(paneName(tab, p));
+}
+
+/** Between the space and the rest of a VS Code tab's name. */
+const SPACE_SEPARATOR = ' · ';
+
+/**
+ * The VS Code tab's name with its space in front: "web-app · Claude: Fix login". The tab bar mixes spaces, and
+ * the space comes first because the editor cuts long names at the end.
+ */
+export function withSpace(spaceLabel: string | undefined, name: string): string {
+  if (!spaceLabel) {
+    return name;
+  }
+  return `${spaceLabel}${SPACE_SEPARATOR}${name}`;
+}
+
+/** A pane's VS Code tab name, from the space it's in: "web-app · Claude: Fix login", "web-app · Herdr: Tab 2". */
+export function editorTabName(space: Space | undefined, p: Pane): string {
+  const tab = space?.tabs.find((t) => t.id === p.tabId);
+  return withSpace(space?.label, tabName(tab, p));
+}
+
+/** The name you gave a tab, without what we put in front of it: its space, then "Herdr:" (a shell) or the agent. */
+export function renamedTabName(space: Space | undefined, p: Pane | undefined, typed: string): string {
+  let prefix = TAB_PREFIX;
+  if (p?.isAgent) {
+    prefix = `${agentNameParts(p).base}:`;
+  }
+  let name = typed.trim();
+  for (const front of [withSpace(space?.label, ''), prefix]) {
+    if (name.toLowerCase().startsWith(front.toLowerCase())) {
+      name = name.slice(front.length).trim();
+    }
+  }
+  return name;
 }
 
 /** A Herdr tab's label as we left it, and the one it had before (hubFiles.ts TabLabelRecord). */

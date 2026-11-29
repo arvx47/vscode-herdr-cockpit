@@ -11,7 +11,7 @@ import { errorText } from '../util/errors';
 import type { AgentSessionInfo } from '../drivers/herdr/herdrTypes';
 import { repoSpace } from '../state/model';
 import type { Pane, Space } from '../state/model';
-import { agentRowOf, ownTabLabel, paneName, tabName } from '../sidebar/viewState';
+import { agentRowOf, editorTabName, ownTabLabel, paneName } from '../sidebar/viewState';
 import { branchFromInput, branchProblem } from './branchName';
 import { ClosedWorktree, closedWorktrees, herdrWorktreeRepos, linkedWorktrees, worktreeLabel, worktreeListFolders } from './worktreeList';
 import type { WorktreeState } from '../util/gitInfo';
@@ -1062,9 +1062,9 @@ export async function rename(deps: ManageDeps, target: { space: Space; pane?: Pa
     } else {
       await deps.actions.renamePane(pane.id, name);
     }
-    // The VS Code tab carries the same name.
+    // The VS Code tab carries the same name, after its space.
     const updated = await deps.findPane(pane.id);
-    if (updated) await deps.renameTerminal(pane.id, tabName(updated.space.tabs.find((t) => t.id === pane.tabId), updated.pane));
+    if (updated) await deps.renameTerminal(pane.id, editorTabName(updated.space, updated.pane));
   } catch (e) {
     vscode.window.showErrorMessage(`${MESSAGE_PREFIX}: couldn't rename ${current}: ${err(e)}`);
   }

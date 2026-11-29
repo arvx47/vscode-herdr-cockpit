@@ -23,7 +23,7 @@ export interface TabRestoreDeps {
   terms: AttachTerminals;
   model(): Model | undefined;
   enabled(): boolean;
-  /** The name a pane's tab gets (tabName() in viewState.ts). */
+  /** The name a pane's tab gets (editorTabName() in viewState.ts). */
   tabName(pane: Pane): string;
   log(line: string): void;
 }

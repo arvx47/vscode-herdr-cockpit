@@ -10,7 +10,7 @@ import { allPanes, attachOrder, countByStatus, findPane, needingAttention, norma
 import type { Space } from '../state/model';
 import type { SpaceView } from '../sidebar/viewState';
 import { ago, left } from '../util/format';
-import { applyPaneOrder, applySpaceOrder, buildViewState, folderLine, groupUnderRepos, headline, herdrTabLabel, orderByActivity, ownTabLabel, paneName, setAccountRows, setAgentNames, setProfileNames, shortPath, spacesLayout, tabName, todayLines, usageView } from '../sidebar/viewState';
+import { applyPaneOrder, applySpaceOrder, buildViewState, editorTabName, folderLine, groupUnderRepos, headline, herdrTabLabel, orderByActivity, ownTabLabel, paneName, renamedTabName, setAccountRows, setAgentNames, setProfileNames, shortPath, spacesLayout, tabName, todayLines, usageView } from '../sidebar/viewState';
 import type { PaneActivity } from '../state/activity';
 import type { PaneProcessInfo, SessionSnapshotResult } from '../drivers/herdr/herdrTypes';
 
@@ -429,6 +429,19 @@ console.log('✓ usage: the Today line and Codex credits');
   assert.strictEqual(tabName(undefined, titled('claude-2', 'Pull request removal')), 'Claude: Pull request removal');
   const shell = { isAgent: false, label: 'x', raw: { pane: { label: 'dev server' } } } as any;
   assert.strictEqual(tabName(undefined, shell), 'Herdr: dev server', 'a shell keeps the Herdr: prefix');
+  // The VS Code tab starts with its space; a rename gives Herdr only the name, whatever's left of what we put before it.
+  const work = titled('claude-work', 'Fix the login bug');
+  const space = { id: 'w1', label: 'web-app', tabs: [{ id: 'w1:t2', label: '2', panes: [] }] } as any;
+  assert.strictEqual(editorTabName(space, work), 'web-app · Claude (work): Fix the login bug');
+  assert.strictEqual(editorTabName(space, shell), 'web-app · Herdr: dev server');
+  assert.strictEqual(editorTabName(space, { isAgent: false, tabId: 'w1:t2', label: 'x', raw: {} } as any), 'web-app · Herdr: Tab 2', "the label of the space's tab");
+  assert.strictEqual(editorTabName(undefined, work), 'Claude (work): Fix the login bug', 'its space is unknown');
+  assert.strictEqual(renamedTabName(space, work, 'web-app · Claude (work): fixer'), 'fixer');
+  assert.strictEqual(renamedTabName(space, work, 'Web-App · fixer '), 'fixer');
+  assert.strictEqual(renamedTabName(space, work, 'Claude (work): fixer'), 'fixer');
+  assert.strictEqual(renamedTabName(space, shell, 'web-app · Herdr: logs'), 'logs');
+  assert.strictEqual(renamedTabName(space, shell, 'web-app logs'), 'web-app logs', "a name that only starts like the space's");
+  assert.strictEqual(renamedTabName(undefined, undefined, 'logs'), 'logs');
   // The sidebar row: the session title, with the row's name next to it (agentName) so accounts stand apart.
   const row = buildViewState({ ...inputs, model: { ...model, spaces: [{ ...model.spaces[0], tabs: [{ ...model.spaces[0].tabs[0], panes: [{ ...titled('claude-work', 'Fix the login bug'), id: 'w1:px', tokens: {}, status: 'idle' }] }] }] } as any });
   const r = row.spaces.flatMap((sp) => sp.agents)[0];

@@ -14,7 +14,7 @@ import { ManageDeps, pickAgent, startAgent } from '../commands/manage';
 import type { AgentProfile } from '../agents/agentProfiles';
 import type { Space } from '../state/model';
 import type { PaneTab } from '../drivers/paneTab';
-import { herdrTabName, shellTabName } from '../sidebar/viewState';
+import { herdrTabName, shellTabName, withSpace } from '../sidebar/viewState';
 import { errorText } from '../util/errors';
 import { sleep } from '../util/format';
 
@@ -129,13 +129,14 @@ export function registerProfiles(deps: ProfileDeps): vscode.Disposable {
         term = opened.get(pty);
       }
       opened.delete(pty);
-      // The tab's name until the snapshot has the pane (tabName()): an agent's own name, "Herdr: <name>" for a shell.
+      // The tab's name until the snapshot has the pane (editorTabName()): its space, then an agent's
+      // own name or "Herdr: <name>" for a shell.
       let tabTitle = herdrTabName(name);
       if (kind) {
         tabTitle = name;
       }
       if (term) {
-        deps.adopt(paneId, space.id, term, pty, tabTitle, kind);
+        deps.adopt(paneId, space.id, term, pty, withSpace(space.label, tabTitle), kind);
       }
       if (kind) {
         startAgent(deps, paneId, kind, space.label, { profile });

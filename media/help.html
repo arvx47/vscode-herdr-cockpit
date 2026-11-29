@@ -335,7 +335,7 @@
     <dt><code>▶ …</code></dt><dd>The program running right now.</dd>
     <dt><code>› …</code> (italic)</dt><dd>Typed at the prompt but not run yet.</dd>
     <dt><span class="codicon codicon-chevron-down"></span> Details</dt><dd>Shows the last lines of output (not for full-screen programs like editors), anything typed but not run, the tab and the working folder. A shell with nothing more to show has no chevron.</dd>
-    <dt>Name</dt><dd>The pane's label in Herdr, else its tab's name, else <b>Tab N</b> for Herdr's numbered tabs. The VS Code terminal tab uses the same name.</dd>
+    <dt>Name</dt><dd>The pane's label in Herdr, else its tab's name, else <b>Tab N</b> for Herdr's numbered tabs. The VS Code terminal tab uses the same name, after its space's (<b>web-app · Herdr: Tab 2</b>).</dd>
   </dl>
   <p class="note">Shell activity is read every few seconds, only while the sidebar is visible, and never leaves your machine.</p>
 </section>
@@ -409,7 +409,7 @@
 <section id="terminals">
   <h2>Terminal tabs</h2>
   <ul>
-    <li>Click any agent or shell row to open it in a VS Code terminal tab. The tab has the agent's logo (or a terminal icon for shells) as its icon. An agent's tab is named after the agent, then its session once Claude Code has titled it (<b>Claude: Fix login</b>, <b>Claude (work) 2</b> before that); a shell's has <b>Herdr:</b> in front (<b>Herdr: Tab 2</b>), so Herdr tabs stand apart from the editor's own terminals. Clicking again brings the existing tab forward.</li>
+    <li>Click any agent or shell row to open it in a VS Code terminal tab. The tab has the agent's logo (or a terminal icon for shells) as its icon. A tab's name starts with its space. An agent's goes on with the agent, then its session once Claude Code has titled it (<b>web-app · Claude: Fix login</b>, <b>web-app · Claude (work)</b> before that); a shell's goes on with <b>Herdr:</b> (<b>web-app · Herdr: Tab 2</b>), so Herdr tabs stand apart from the editor's own terminals. Clicking again brings the existing tab forward.</li>
     <li>Agents open with <b>takeover</b>: your keystrokes go to the agent from this tab.</li>
     <li><b>One client controls a pane at a time.</b> When another one takes it (a Cockpit window in another editor, or <code>herdr attach</code> in a terminal), the tab keeps showing the pane live but read-only, with a yellow note on its bottom row saying who has it, for example <b>Kiro is using this pane · type here to take it back</b>. The first key you press takes control back; that key isn't sent, so it can't answer an agent's question by accident. Selecting and copying still work while it's read-only. Turn on <code>herdr.notifyOnTakeover</code> (off by default) for a notification saying which panes were taken, with <b>Take Back</b>. Clicking the pane or its space in the sidebar takes it back too.</li>
     <li><b>Selecting and copying text</b> works like the Herdr TUI: drag to select, double-click a word, triple-click a line. With <code>herdr.copyOnSelect</code> on, the text is copied when you let go: a green <b>Copied to clipboard</b> note flashes at the bottom of the tab, and the status bar says how many characters. By default the selection stays highlighted and <b>⌘C</b> (Ctrl+Shift+C) copies it; ⌘C works with the setting on too. Keep dragging past the top or bottom of the tab and it scrolls the pane's scrollback for you, selecting as it goes (faster the longer you hold). The mouse wheel scrolls the scrollback too.</li>

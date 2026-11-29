@@ -5,6 +5,10 @@ Versions up to 0.1.2 were published as **Herdr Hub** (`sriharirao.herdr-hub`).
 
 From 0.4.0 this fork is published as **Herdr Workspaces** (`arvx47.herdr-workspaces`), separately from upstream Herdr Cockpit (`sriharirao.herdr-cockpit`, 0.2.x).
 
+## 0.4.5
+
+- **Tabs say which space they belong to:** a tab's name starts with its space (`web-app · Claude: Fix login`, `web-app · Herdr: Tab 2`) and follows the space when you rename it. Herdr's own tabs and the sidebar's rows keep their names, since they're already listed by space. Renaming a tab still gives Herdr only the name, without the space.
+
 ## 0.4.4
 
 - **The log says what happens to a selection** in a Herdr tab (selected, cleared and by what, copied), to find out why selecting sometimes stops working. It never includes the text on screen or what you type.
