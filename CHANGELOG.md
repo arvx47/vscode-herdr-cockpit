@@ -5,6 +5,10 @@ Versions up to 0.1.2 were published as **Herdr Hub** (`sriharirao.herdr-hub`).
 
 From 0.4.0 this fork is published as **Herdr Workspaces** (`arvx47.herdr-workspaces`), separately from upstream Herdr Cockpit (`sriharirao.herdr-cockpit`, 0.2.x).
 
+## 0.4.4
+
+- **The log says what happens to a selection** in a Herdr tab (selected, cleared and by what, copied), to find out why selecting sometimes stops working. It never includes the text on screen or what you type.
+
 ## 0.4.2
 
 - **One window per pane.** Opening a pane that another window already has a tab for, or that's in a space another window has open, asks first, with **Go to Window** to switch there. Before, two windows could keep taking the same pane from each other, which made typing slow and could stop selected text from being highlighted.

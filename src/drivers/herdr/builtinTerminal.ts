@@ -95,6 +95,9 @@ export class HerdrPty implements PaneTab {
   private mode: StreamMode = 'control';
   /** Hidden a while (pause()): no stream, so no frames to draw; resume() connects again. */
   private paused = false;
+  /** Frames received, and frames our copy of the screen has drawn: a growing gap means the copy is stuck. */
+  private framesIn = 0;
+  private framesDrawn = 0;
   /** When you last typed here (PaneTab.inputAt). */
   inputAt = 0;
   /** Who has the pane while observing; undefined = not one of our windows. */
@@ -244,9 +247,11 @@ export class HerdrPty implements PaneTab {
       onFrame: (bytes) => {
         if (stream !== this.stream) return;
         this.writer.fire(bytes.toString('utf8') + (mode === 'observe' ? this.note() : ''));
+        this.framesIn++;
         this.inFrameOrder(async () => {
           const before = screen.rowsOf();
           const moved = await screen.write(bytes);
+          this.framesDrawn++;
           if (moved !== undefined) {
             return this.scrolled(before, moved);
           }
@@ -283,9 +288,19 @@ export class HerdrPty implements PaneTab {
     }, REPAINT_MS);
   }
 
+  /**
+   * Log what happened to the selection, to find out why selecting sometimes stops working. Only counts, positions
+   * and reasons: never the text on screen or what you type.
+   */
+  private logSelection(what: string) {
+    const waiting = this.framesIn - this.framesDrawn;
+    this.deps.log(`built-in terminal ${this.paneId ?? '(new pane)'}: selection: ${what} (${this.mode}, ${waiting} frames waiting)`);
+  }
+
   /** Clear the selection, and repaint the rows it was on. */
-  private dropSelection(screen: Screen) {
+  private dropSelection(screen: Screen, why: string) {
     if (screen.hasSelection()) {
+      this.logSelection(`cleared by ${why}`);
       this.writer.fire(screen.paint(screen.clearSelection()));
     }
   }
@@ -296,6 +311,9 @@ export class HerdrPty implements PaneTab {
    */
   private leftButton(screen: Screen, t: MouseToken): { repaint: number[]; copy?: string } {
     const r = screen.mouse(t);
+    if (r.copy || (t.release && this.press?.moved)) {
+      this.logSelection(`${r.copy?.length ?? 0} characters selected, pointer at ${t.x},${t.y}`);
+    }
     if (r.repaint.length) {
       let out = screen.paint(r.repaint);
       if (r.repaint.includes(screen.rows - 1)) {
@@ -330,7 +348,13 @@ export class HerdrPty implements PaneTab {
           keys = screen.deleteKeys();
         }
         this.stopAutoScroll();
-        this.dropSelection(screen);
+        let why = 'a key';
+        if (typed) {
+          why = 'typing';
+        } else if (t.text.length > 1 && t.text.startsWith('\x1b')) {
+          why = 'an escape sequence';
+        }
+        this.dropSelection(screen, why);
         let out = t.text;
         if (keys && typed) {
           out = keys + t.text;
@@ -341,7 +365,7 @@ export class HerdrPty implements PaneTab {
         screen.inputSent();
       } else if (t.wheel) {
         this.stopAutoScroll();
-        this.dropSelection(screen);
+        this.dropSelection(screen, 'the wheel');
         screen.wheel(t.wheel);
         const dir = t.wheel;
         this.soon(() => this.stream?.scroll(dir, WHEEL_LINES));
@@ -469,11 +493,13 @@ export class HerdrPty implements PaneTab {
     const screen = this.screen;
     if (a === 'copy') {
       // Works read-only and after the stream ended too: the selection is on our copy of the screen.
+      let text = '';
       if (screen?.hasSelection()) {
-        const text = screen.selectionText();
-        if (text) {
-          this.copied(text);
-        }
+        text = screen.selectionText();
+      }
+      this.logSelection(`copy key, ${text.length} characters`);
+      if (text) {
+        this.copied(text);
       }
       return;
     }
@@ -513,7 +539,7 @@ export class HerdrPty implements PaneTab {
     if (this.finder.scrollView(a, page)) {
       return;
     }
-    this.dropSelection(screen);
+    this.dropSelection(screen, a);
     if (a === 'bottom') {
       this.soon(() => this.stream?.scroll('down', 65535));
       return screen.inputSent();
@@ -652,6 +678,9 @@ export class HerdrPty implements PaneTab {
   }
 
   setDimensions(dims: vscode.TerminalDimensions): void {
+    if (this.screen?.hasSelection()) {
+      this.logSelection('cleared by a resize');
+    }
     this.screen?.resize(dims.columns, dims.rows);
     if (this.mode === 'control') return this.stream?.resize(dims.columns, dims.rows); // Herdr answers with a full frame
     // An observer draws at the size it started with: start a new one (after the resize settles).
