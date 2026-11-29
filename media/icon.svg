@@ -1,16 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#23314a"/>
-      <stop offset="1" stop-color="#121826"/>
-    </linearGradient>
-  </defs>
-  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
-  <g fill="none" stroke="#e8edf5" stroke-width="12" stroke-linejoin="round">
-    <rect x="40" y="52" width="176" height="152" rx="18"/>
-    <path d="M96 52v152"/>
+  <rect width="256" height="256" rx="56" fill="#075B66"/>
+  <path d="M84 48 H172 A36 36 0 0 1 208 84 V172 A36 36 0 0 1 172 208 H84 A36 36 0 0 1 48 172 V84 A36 36 0 0 1 84 48 Z" fill="none" stroke="#F5F0E4" stroke-width="18" stroke-linejoin="round"/>
+  <g>
+    <rect x="76" y="76" width="55.2" height="104" rx="9" fill="#F2B544"/>
+    <rect x="143.2" y="76" width="36.8" height="46" rx="9" fill="#F5F0E4"/>
+    <rect x="143.2" y="134" width="36.8" height="46" rx="9" fill="#F5F0E4"/>
   </g>
-  <circle cx="146" cy="108" r="15" fill="#4f9dff"/>
-  <circle cx="182" cy="150" r="15" fill="#f2b33d"/>
-  <circle cx="136" cy="160" r="15" fill="#3fbf7f"/>
 </svg>

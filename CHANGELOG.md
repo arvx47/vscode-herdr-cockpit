@@ -5,6 +5,10 @@ Versions up to 0.1.2 were published as **Herdr Hub** (`sriharirao.herdr-hub`).
 
 From 0.4.0 this fork is published as **Herdr Workspaces** (`arvx47.herdr-workspaces`), separately from upstream Herdr Cockpit (`sriharirao.herdr-cockpit`, 0.2.x).
 
+## 0.4.1
+
+- **New logo**: editor panes gathered inside one frame, with a matching one-color icon for the sidebar and the help tab.
+
 ## 0.4.0
 
 - **Published as Herdr Workspaces** (`arvx47.herdr-workspaces`), with its Herdr plugin `arvx47.vscode-herdr-workspaces`. Uninstall Herdr Cockpit and its plugin (`herdr plugin uninstall sriharirao.vscode-herdr-cockpit`) first: both use the same commands and settings. Settings, the `~/.herdr-cockpit` folder and the Cockpit window carry over.

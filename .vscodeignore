@@ -20,3 +20,4 @@ CONTRIBUTING.md
 eslint.config.mjs
 RELEASING.md
 docs/**
+scratchpad/**
