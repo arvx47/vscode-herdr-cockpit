@@ -15,6 +15,7 @@ test/**
 plugin/**
 .github/**
 *.vsix
+dist/**
 media/icon.svg
 CONTRIBUTING.md
 eslint.config.mjs

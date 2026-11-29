@@ -17,7 +17,7 @@ spaces/agents, space switching, attach terminals.
 npm install
 npm run compile        # tsc -> out/, then the sidebar: tsc -p tsconfig.webview.json (check) + esbuild -> media/sidebar.js
 npm test               # mock Herdr socket server tests + git info test (no VS Code needed)
-npm run package        # -> herdr-cockpit-<version>.vsix
+npm run package        # -> dist/herdr-workspaces-<version>.vsix
 npm run install-local  # package + install in the default VS Code profile and every profile that has it
 ```
 Debug: open this folder in VS Code, press F5 (`.vscode/launch.json`) to get an Extension Development Host.

@@ -10,7 +10,7 @@ import { join } from 'node:path';
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 const id = `${pkg.publisher}.${pkg.name}`;
-const vsix = `${pkg.name}-${pkg.version}.vsix`;
+const vsix = join('dist', `${pkg.name}-${pkg.version}.vsix`);
 
 const user =
   process.platform === 'darwin'
