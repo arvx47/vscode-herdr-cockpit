@@ -61,7 +61,6 @@ export interface CommandDeps {
   socketPath(): string;
   render(): void;
   pollUsage(): Promise<void>;
-  showShells(): boolean;
   updateWhereSet(key: string, value: unknown): Thenable<void>;
   review(space: Space, pane?: Pane): Promise<unknown>;
   /** This window's own folders (not the Cockpit's, nor the ones we mount). */
@@ -129,7 +128,7 @@ export class Commands {
       return undefined;
     }
     const model = d.model();
-    const all = allPanes(model).filter(({ pane }) => pane.isAgent || (!agentsOnly && d.showShells()));
+    const all = allPanes(model).filter(({ pane }) => pane.isAgent || !agentsOnly);
     if (!all.length) {
       let none = `${MESSAGE_PREFIX}: no panes yet.`;
       if (agentsOnly) {
@@ -411,10 +410,9 @@ export class Commands {
         const sp = await spaceFrom(t);
         if (sp) await d.review(sp);
       }),
-      vscode.commands.registerCommand('herdr.toggleShellPanes', () => d.updateWhereSet('showShellPanes', !d.showShells())),
       // The ⋯ menu shows the one that changes something, so its label says what clicking does.
-      vscode.commands.registerCommand('herdr.showShellPanes', () => d.updateWhereSet('showShellPanes', true)),
-      vscode.commands.registerCommand('herdr.hideShellPanes', () => d.updateWhereSet('showShellPanes', false)),
+      vscode.commands.registerCommand('herdr.separateShells', () => d.updateWhereSet('separateAgentsAndShells', true)),
+      vscode.commands.registerCommand('herdr.mixShells', () => d.updateWhereSet('separateAgentsAndShells', false)),
       vscode.commands.registerCommand('herdr.openHelp', () => showHelp(d.ctx)),
       vscode.commands.registerCommand('herdr.setKiroCredits', async () => {
         const current = d.cfg().get<number>('kiroMonthlyCredits', 0);

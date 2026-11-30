@@ -2,7 +2,7 @@
   "name": "herdr-workspaces",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.4.8",
+  "version": "0.4.10",
   "publisher": "arvx47",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -175,19 +175,13 @@
         "category": "%category%"
       },
       {
-        "command": "herdr.toggleShellPanes",
-        "title": "%command.toggleShellPanes%",
-        "category": "%category%",
-        "icon": "$(terminal)"
-      },
-      {
-        "command": "herdr.showShellPanes",
-        "title": "%command.showShellPanes%",
+        "command": "herdr.separateShells",
+        "title": "%command.separateShells%",
         "category": "%category%"
       },
       {
-        "command": "herdr.hideShellPanes",
-        "title": "%command.hideShellPanes%",
+        "command": "herdr.mixShells",
+        "title": "%command.mixShells%",
         "category": "%category%"
       },
       {
@@ -403,13 +397,13 @@
           "group": "2_view@1"
         },
         {
-          "command": "herdr.showShellPanes",
-          "when": "view == herdr.spaces && !config.herdr.showShellPanes",
+          "command": "herdr.separateShells",
+          "when": "view == herdr.spaces && !config.herdr.separateAgentsAndShells",
           "group": "2_view@2"
         },
         {
-          "command": "herdr.hideShellPanes",
-          "when": "view == herdr.spaces && config.herdr.showShellPanes",
+          "command": "herdr.mixShells",
+          "when": "view == herdr.spaces && config.herdr.separateAgentsAndShells",
           "group": "2_view@2"
         },
         {
@@ -583,10 +577,6 @@
           "when": "false"
         },
         {
-          "command": "herdr.toggleShellPanes",
-          "when": "false"
-        },
-        {
           "command": "herdr.followOn",
           "when": "!config.herdr.followMode"
         },
@@ -595,12 +585,12 @@
           "when": "config.herdr.followMode"
         },
         {
-          "command": "herdr.showShellPanes",
-          "when": "!config.herdr.showShellPanes"
+          "command": "herdr.separateShells",
+          "when": "!config.herdr.separateAgentsAndShells"
         },
         {
-          "command": "herdr.hideShellPanes",
-          "when": "config.herdr.showShellPanes"
+          "command": "herdr.mixShells",
+          "when": "config.herdr.separateAgentsAndShells"
         }
       ],
       "webview/context": [
@@ -943,10 +933,10 @@
           "minimum": 0,
           "description": "%setting.kiroMonthlyCredits.description%"
         },
-        "herdr.showShellPanes": {
+        "herdr.separateAgentsAndShells": {
           "type": "boolean",
           "default": true,
-          "description": "%setting.showShellPanes.description%"
+          "description": "%setting.separateAgentsAndShells.description%"
         },
         "herdr.showNeedsYou": {
           "type": "boolean",

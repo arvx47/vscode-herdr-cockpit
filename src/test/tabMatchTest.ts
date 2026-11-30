@@ -7,11 +7,11 @@ const none = () => undefined;
 
 // By name, same names in the order the terminals opened
 const panes = [
-  { paneId: 'a', name: 'Herdr: Tab 1' },
-  { paneId: 'b', name: 'Herdr: Claude' },
-  { paneId: 'c', name: 'Herdr: Tab 1' },
+  { paneId: 'a', name: 'web-app · Shell · Tab 1' },
+  { paneId: 'b', name: 'web-app · Claude' },
+  { paneId: 'c', name: 'web-app · Shell · Tab 1' },
 ];
-const bar = tabs(['Herdr: Tab 1', 'file.ts', 'Herdr: Claude', 'Herdr: Tab 1']);
+const bar = tabs(['web-app · Shell · Tab 1', 'file.ts', 'web-app · Claude', 'web-app · Shell · Tab 1']);
 assert.deepStrictEqual(matchTabs(bar, panes, none).map((t) => t.paneId), ['a', 'b', 'c']);
 console.log('✓ tabs matched by name, same names in opening order');
 
@@ -23,7 +23,7 @@ assert.deepStrictEqual(matchTabs(bar, panes, (t) => (t === '1:0' ? 'gone' : unde
 console.log('✓ tabs tied to a pane are matched for sure');
 
 // Tabs that match nothing (other terminals, a name changed meanwhile) are left out
-assert.deepStrictEqual(matchTabs(tabs(['zsh', 'Herdr: Claude']), panes, none).map((t) => t.paneId), ['b']);
+assert.deepStrictEqual(matchTabs(tabs(['zsh', 'web-app · Claude']), panes, none).map((t) => t.paneId), ['b']);
 console.log('✓ other terminals are left out');
 
 // nextMove: the first slot holding the wrong tab, keeping the slots our tabs take (a file tab in between stays)

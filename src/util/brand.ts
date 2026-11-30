@@ -9,5 +9,5 @@ export const EXTENSION_NAME = 'Herdr Workspaces';
 /** What notifications and status-bar messages start with: "Herdr: no spaces yet." */
 export const MESSAGE_PREFIX = 'Herdr';
 
-/** What a shell's tab name starts with, after its space: "web-app · Herdr: Tab 2". */
-export const TAB_PREFIX = 'Herdr:';
+/** What a shell's tab name says where an agent's says which agent it is: "web-app · Shell · Tab 2". */
+export const SHELL_LABEL = 'Shell';

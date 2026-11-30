@@ -54,7 +54,7 @@ export function shellState(p: PaneView, now: number): ShellState {
 }
 
 /**
- * Dragging an item within its list (a space's agents or its shells, or one section's spaces). `group` names the
+ * Dragging an item within its list (a space's agents, its shells or both together, or one section's spaces). `group` names the
  * list: an item only takes drops from its own. `move` puts one before or after another; `step` moves it one place
  * (Alt+Up/Down).
  */

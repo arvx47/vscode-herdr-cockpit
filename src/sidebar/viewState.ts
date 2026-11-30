@@ -11,7 +11,7 @@ import type { AgentStatus, Model, Pane, Space, Tab } from '../state/model';
 import { emptyCounts, repoSpace } from '../state/model';
 import { agentTitle } from '../agents/agentNames';
 import { tildePath } from '../util/paths';
-import { TAB_PREFIX } from '../util/brand';
+import { SHELL_LABEL } from '../util/brand';
 import { AgentProfile, profileOfAgent } from '../agents/agentProfiles';
 import { shortCount } from '../util/format';
 
@@ -112,6 +112,11 @@ export interface SpaceView {
   /** Agents, then shells, each in Herdr's order unless you dragged them (ViewInputs.paneOrder). */
   agents: PaneView[];
   shells: PaneView[];
+  /**
+   * herdr.separateAgentsAndShells off: the ids of all its rows, agents and shells together, in the order they show
+   * (Herdr's tabs, unless you dragged them). Unset when the shells have their own group.
+   */
+  mixed?: string[];
   /** You dragged its rows into an order of your own (the card's menu offers Reset Row Order). */
   reordered: boolean;
   /**
@@ -165,7 +170,6 @@ export interface ViewState {
   /** A snapshot is shown (possibly the last one, while reconnecting). */
   connected: boolean;
   connection: ViewConnection;
-  showShells: boolean;
   totals: Record<AgentStatus, number> & { agents: number; shells: number };
   /**
    * "Needs you": blocked agents first, then done; oldest first within each. Only this window's: agents of a
@@ -195,7 +199,8 @@ export interface ViewState {
 
 export interface ViewInputs {
   model?: Model;
-  showShells: boolean;
+  /** herdr.separateAgentsAndShells (default true): off, agents and shells are one list (SpaceView.mixed). */
+  separateShells?: boolean;
   since(paneId: string): number | undefined;
   /** git status of a folder of `space` (the space says whether it's worth refreshing: shown, or this window's). */
   git(cwd: string | undefined, space: Space): GitInfo | undefined;
@@ -425,7 +430,7 @@ export function agentRowOf(p: Pane): string | undefined {
 /**
  * An agent's name in two parts: `base`, its row's or agent's name ("Claude", "Claude (work)"; not the number in
  * Herdr's unique name, "claude-work-2"), and `own`, when it has one: a name Herdr or someone gave it, or the session's title (Claude Code titles its
- * terminal with it). The sidebar shows `own`, else `base`; the tab shows both ("Claude: Fix login").
+ * terminal with it). The sidebar shows `own`, else `base`; the tab shows both ("Claude · Fix login").
  */
 export function agentNameParts(p: Pane): { base: string; own?: string } {
   const a = p.raw.agent;
@@ -537,58 +542,60 @@ export function shellTabName(tabLabel: string): string {
   return tabLabel;
 }
 
-/** What a shell's tab name starts with, so it stands apart from the editor's own terminals. */
-export { TAB_PREFIX };
+/** Between the parts of a tab's name: the space, the agent and its session. */
+const NAME_SEPARATOR = ' · ';
 
-/** A Herdr tab's name from a pane's name: "Herdr: Fix login", "Herdr: Tab 2". */
-export function herdrTabName(name: string): string {
-  return `${TAB_PREFIX} ${name}`;
+/** A shell's tab name within its space, from its name: "Shell · Tab 2" (just "Shell" when that's its name). */
+export function shellTitle(name: string): string {
+  if (name.toLowerCase() === SHELL_LABEL.toLowerCase()) {
+    return SHELL_LABEL;
+  }
+  return `${SHELL_LABEL}${NAME_SEPARATOR}${name}`;
 }
 
 /**
  * A pane's tab name within its space (Herdr's own tab labels use it as is; the VS Code tab's is editorTabName()).
- * An agent's says which agent it is, then its session: "Claude: Fix login", "Claude (work)" until the session has
- * a title. A shell's starts with "Herdr:" ("Herdr: Tab 2").
+ * An agent's says which agent it is, then its session: "Claude · Fix login", "Claude (work)" until the session has
+ * a title. A shell's says so, then its name ("Shell · Tab 2").
  */
 export function tabName(tab: Tab | undefined, p: Pane): string {
   if (p.isAgent) {
     const { base, own } = agentNameParts(p);
     if (own) {
-      return `${base}: ${own}`;
+      return `${base}${NAME_SEPARATOR}${own}`;
     }
     return base;
   }
-  return herdrTabName(paneName(tab, p));
+  return shellTitle(paneName(tab, p));
 }
 
-/** Between the space and the rest of a VS Code tab's name. */
-const SPACE_SEPARATOR = ' · ';
-
 /**
- * The VS Code tab's name with its space in front: "web-app · Claude: Fix login". The tab bar mixes spaces, and
+ * The VS Code tab's name with its space in front: "web-app · Claude · Fix login". The tab bar mixes spaces, and
  * the space comes first because the editor cuts long names at the end.
  */
 export function withSpace(spaceLabel: string | undefined, name: string): string {
   if (!spaceLabel) {
     return name;
   }
-  return `${spaceLabel}${SPACE_SEPARATOR}${name}`;
+  return `${spaceLabel}${NAME_SEPARATOR}${name}`;
 }
 
-/** A pane's VS Code tab name, from the space it's in: "web-app · Claude: Fix login", "web-app · Herdr: Tab 2". */
+/** A pane's VS Code tab name, from the space it's in: "web-app · Claude · Fix login", "web-app · Shell · Tab 2". */
 export function editorTabName(space: Space | undefined, p: Pane): string {
   const tab = space?.tabs.find((t) => t.id === p.tabId);
   return withSpace(space?.label, tabName(tab, p));
 }
 
-/** The name you gave a tab, without what we put in front of it: its space, then "Herdr:" (a shell) or the agent. */
+/** The name you gave a tab, without what we put in front of it: its space, then the agent or "Shell". */
 export function renamedTabName(space: Space | undefined, p: Pane | undefined, typed: string): string {
-  let prefix = TAB_PREFIX;
+  let kind = SHELL_LABEL;
   if (p?.isAgent) {
-    prefix = `${agentNameParts(p).base}:`;
+    kind = agentNameParts(p).base;
   }
   let name = typed.trim();
-  for (const front of [withSpace(space?.label, ''), prefix]) {
+  for (const part of [withSpace(space?.label, ''), `${kind}${NAME_SEPARATOR}`]) {
+    // Without its last space: the name is trimmed, so one with nothing after the dot ends in the dot.
+    const front = part.trimEnd();
     if (name.toLowerCase().startsWith(front.toLowerCase())) {
       name = name.slice(front.length).trim();
     }
@@ -605,7 +612,7 @@ export interface LabelRecord {
 /** Herdr's tab bar is narrow: longer names are cut, with an ellipsis. */
 const MAX_HERDR_LABEL = 40;
 
-/** The name an agent's Herdr tab gets: its tab name ("Claude: Fix login"), cut to fit Herdr's tab bar. */
+/** The name an agent's Herdr tab gets: its tab name ("Claude · Fix login"), cut to fit Herdr's tab bar. */
 export function herdrLabelFor(tab: Tab, p: Pane): string {
   // By characters, not UTF-16 units: a cut through an emoji leaves half of it, which Herdr refuses (a rename that
   // then fails on every snapshot).
@@ -834,14 +841,6 @@ export function applySpaceOrder<T extends { label: string }>(spaces: T[], order:
     .map((x) => x.s);
 }
 
-/** A space's shell rows, in the saved order, when shells are shown (herdr.showShellPanes). */
-function shownShells(show: boolean | undefined, shells: PaneView[], order: string[] | undefined): PaneView[] {
-  if (!show) {
-    return [];
-  }
-  return applyPaneOrder(shells, order);
-}
-
 export function buildViewState(i: ViewInputs): ViewState {
   const totals = { ...emptyCounts(), agents: 0, shells: 0 };
   const all = i.model?.spaces ?? [];
@@ -853,15 +852,25 @@ export function buildViewState(i: ViewInputs): ViewState {
   const spaces: SpaceView[] = ordered.map((sp) => {
     const agents: PaneView[] = [];
     const shells: PaneView[] = [];
+    // Both kinds, in Herdr's order.
+    const rows: PaneView[] = [];
     for (const tab of sp.tabs)
       for (const p of tab.panes) {
         if (p.isAgent) {
-          agents.push(agentView(sp, tab, p, i));
+          const row = agentView(sp, tab, p, i);
+          agents.push(row);
+          rows.push(row);
         } else {
-          shells.push(shellView(sp, tab, p, i));
+          const row = shellView(sp, tab, p, i);
+          shells.push(row);
+          rows.push(row);
         }
       }
     const order = i.paneOrder?.(sp);
+    let mixed: string[] | undefined;
+    if (i.separateShells === false) {
+      mixed = applyPaneOrder(rows, order).map((r) => r.id);
+    }
     for (const a of agents) totals[a.status ?? 'unknown']++;
     totals.agents += agents.length;
     totals.shells += shells.length;
@@ -884,7 +893,8 @@ export function buildViewState(i: ViewInputs): ViewState {
       worktree: !!sp.worktree?.is_linked_worktree,
       tokens: Object.values(sp.tokens),
       agents: applyPaneOrder(agents, order),
-      shells: shownShells(i.showShells, shells, order),
+      shells: applyPaneOrder(shells, order),
+      mixed,
       reordered: !!order?.length,
     };
   });
@@ -944,7 +954,6 @@ export function buildViewState(i: ViewInputs): ViewState {
   return {
     connected: !!i.model,
     connection: i.connection,
-    showShells: i.showShells,
     totals,
     attention,
     needsYou,

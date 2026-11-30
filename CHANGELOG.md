@@ -5,6 +5,15 @@ Versions up to 0.1.2 were published as **Herdr Hub** (`sriharirao.herdr-hub`).
 
 From 0.4.0 this fork is published as **Herdr Workspaces** (`arvx47.herdr-workspaces`), separately from upstream Herdr Cockpit (`sriharirao.herdr-cockpit`, 0.2.x).
 
+## 0.4.10
+
+- **Shell tabs say `Shell ·` instead of `Herdr:`:** `web-app · Shell · Tab 2`, the same shape as an agent's `web-app · Claude · Fix login`. Renaming a tab still gives Herdr only the name.
+
+## 0.4.9
+
+- **Agents and shells in one list:** turn off the new setting `herdr.separateAgentsAndShells` (or pick **⋯ → Mix Agents and Shells**) to drop each space's Shells group and list its shells among its agents, in the order of their tabs in Herdr or the one you drag them into. It replaces `herdr.showShellPanes` and **Show / Hide Shell Panes**, so shells always show.
+- **An agent's tab name uses a dot after the agent too:** `web-app · Claude (work) · Fix login` instead of `web-app · Claude (work): Fix login`. Herdr's own tab labels match. Shell tabs keep `Herdr:`.
+
 ## 0.4.8
 
 - **Selecting text no longer stops working in a tab.** When the editor's terminal missed the mouse button being released once, it stopped reporting drags and releases in that tab until the window was reloaded. A Herdr tab now notices at the next press and repairs it: that one drag selects nothing, and the one after works. The log says which mouse events came, never the text on screen or what you type.

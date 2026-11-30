@@ -85,7 +85,7 @@ const acts: Record<string, PaneActivity> = {
   'w4:p1': { output: ['To be clear about how I operate', 'What would you like to do next?'], failed: false },
 };
 const vs = buildViewState({
-  model, showShells: true,
+  model, 
   since: () => undefined, git: () => undefined, mounted: (sp) => sp.id === 'w6', attached: () => false,
   activity: (id) => acts[id],
   usage: ['claude', 'codex', 'kiro', 'gemini'].map((id) => ({ id, name: id, windows: [] })),
@@ -104,14 +104,20 @@ assert.strictEqual(sp('w6').mounted, true);
 assert.strictEqual(sp('w8').agents.length, 0);
 assert.deepStrictEqual(vs.attention, []);
 assert.deepStrictEqual(vs.usage.map((u) => u.id), ['claude', 'kiro'], 'usage only for agents running in Herdr (fixture: claude, kiro)');
-const hidden = buildViewState({ model, showShells: false, since: () => undefined, git: () => undefined, mounted: () => false, attached: () => false, activity: () => undefined, usage: [], connection: { kind: 'connected', expectedProtocol: 22 } });
-assert.ok(hidden.spaces.every((x) => x.shells.length === 0));
+const oneList = buildViewState({ model, separateShells: false, since: () => undefined, git: () => undefined, mounted: () => false, attached: () => false, activity: () => undefined, usage: [], connection: { kind: 'connected', expectedProtocol: 22 } });
+// herdr.separateAgentsAndShells: on, no mixed list; off, every row of the space in Herdr's order, in one.
+assert.ok(vs.spaces.every((x) => x.mixed === undefined));
+for (const s of oneList.spaces) {
+  const src = model.spaces.find((x) => x.id === s.id)!;
+  assert.deepStrictEqual(s.mixed, src.tabs.flatMap((t) => t.panes.map((p) => p.id)), "mixed rows in Herdr's order");
+  assert.deepStrictEqual([...s.mixed!].sort(), [...s.agents, ...s.shells].map((p) => p.id).sort(), 'every mixed id has its row');
+}
 console.log('✓ view state from real snapshot');
 
 {
   // herdr.agentDescription = request (the default): only your last message, never the screen's title, recap or lines.
   const req = buildViewState({
-    model, showShells: true, since: () => undefined, git: () => undefined, mounted: () => false, attached: () => false,
+    model, since: () => undefined, git: () => undefined, mounted: () => false, attached: () => false,
     activity: (id) => acts[id], usage: [], connection: { kind: 'connected', expectedProtocol: 22 }, description: 'request',
   });
   const kiroRow = req.spaces.find((x) => x.id === 'w4')!.agents[0];
@@ -126,7 +132,7 @@ console.log('✓ view state from real snapshot');
   assert.deepStrictEqual(applyPaneOrder(rows, ['c', 'a']).map((r) => r.id), ['c', 'a', 'b', 'd']);
   assert.deepStrictEqual(applyPaneOrder(rows, ['gone', 'd']).map((r) => r.id), ['d', 'a', 'b', 'c'], 'ids no longer there are skipped');
   assert.strictEqual(applyPaneOrder(rows, undefined), rows);
-  const base = { model, showShells: true, since: () => undefined, git: () => undefined, mounted: () => false, attached: () => false, activity: () => undefined, usage: [], connection: { kind: 'connected' as const, expectedProtocol: 22 } };
+  const base = { model, since: () => undefined, git: () => undefined, mounted: () => false, attached: () => false, activity: () => undefined, usage: [], connection: { kind: 'connected' as const, expectedProtocol: 22 } };
   const w2 = model.spaces.find((x) => x.id === 'w2')!;
   const shellIds = vs.spaces.find((x) => x.id === 'w2')!.shells.map((x) => x.id);
   const moved = [shellIds[2], shellIds[0]];
@@ -134,6 +140,10 @@ console.log('✓ view state from real snapshot');
   const ow2 = ordered.spaces.find((x) => x.id === 'w2')!;
   assert.deepStrictEqual(ow2.shells.map((x) => x.id), [...moved, ...shellIds.filter((id) => !moved.includes(id))]);
   assert.deepStrictEqual(ow2.agents.map((x) => x.id), sp('w2').agents.map((x) => x.id), 'agents keep their order');
+  // Mixed: a shell can be dragged above an agent.
+  const agentId = sp('w2').agents[0].id;
+  const om = buildViewState({ ...base, separateShells: false, paneOrder: () => [shellIds[1], agentId] }).spaces.find((x) => x.id === 'w2')!;
+  assert.deepStrictEqual(om.mixed!.slice(0, 2), [shellIds[1], agentId]);
   assert.deepStrictEqual([ow2.reordered, ordered.spaces.find((x) => x.id === 'w5')!.reordered], [true, false]);
   console.log("✓ rows in the order you dragged them into, new ones after in Herdr's order");
 }
@@ -144,7 +154,7 @@ console.log('✓ view state from real snapshot');
   assert.deepStrictEqual(applySpaceOrder(named, ['c', 'a']).map((s) => s.label), ['c', 'a', 'b', 'd']);
   assert.deepStrictEqual(applySpaceOrder(named, ['gone', 'd', 'd']).map((s) => s.label), ['d', 'a', 'b', 'c'], 'names no longer there are skipped');
   assert.strictEqual(applySpaceOrder(named, []), named);
-  const base = { model, showShells: true, since: () => undefined, git: () => undefined, mounted: () => false, attached: () => false, activity: () => undefined, usage: [], connection: { kind: 'connected' as const, expectedProtocol: 22 } };
+  const base = { model, since: () => undefined, git: () => undefined, mounted: () => false, attached: () => false, activity: () => undefined, usage: [], connection: { kind: 'connected' as const, expectedProtocol: 22 } };
   const labels = model.spaces.map((s) => s.label);
   const last = labels[labels.length - 1];
   const dragged = buildViewState({ ...base, order: 'herdr', spaceOrder: [last] });
@@ -158,7 +168,7 @@ console.log('✓ view state from real snapshot');
 
 // ---- space filter: only this window's spaces are listed; counters, Needs you and labels still cover all
 const inputs = {
-  model, showShells: true,
+  model, 
   since: () => undefined, git: () => undefined, mounted: () => false, attached: () => false,
   activity: (id: string) => acts[id],
   usage: [],
@@ -297,19 +307,19 @@ console.log('✓ a window with its own folders is marked for the "no space here"
   const sh = { ...ag, id: 'other', isAgent: false, agentKind: undefined };
   const tabOf = (label: string, panes = [ag]) => ({ id: 'w1:t1', workspaceId: 'w', label, panes }) as any;
   const rec = (wrote: string, original = 'Claude') => ({ wrote, original });
-  const ours = { rename: 'Claude: Fix login', record: rec('Claude: Fix login') };
+  const ours = { rename: 'Claude · Fix login', record: rec('Claude · Fix login') };
   assert.deepStrictEqual(herdrTabLabel(tabOf('Claude'), undefined), ours, 'labeled with the agent name by New tab');
-  assert.deepStrictEqual(herdrTabLabel(tabOf('3'), undefined), { ...ours, record: rec('Claude: Fix login', '3') }, "Herdr's number");
-  assert.deepStrictEqual(herdrTabLabel(tabOf('w1:t1'), undefined)?.rename, 'Claude: Fix login', 'no label (Herdr shows its id)');
+  assert.deepStrictEqual(herdrTabLabel(tabOf('3'), undefined), { ...ours, record: rec('Claude · Fix login', '3') }, "Herdr's number");
+  assert.deepStrictEqual(herdrTabLabel(tabOf('w1:t1'), undefined)?.rename, 'Claude · Fix login', 'no label (Herdr shows its id)');
   assert.strictEqual(herdrTabLabel(tabOf('OUT-9702'), undefined), undefined, 'a label you typed');
-  assert.strictEqual(herdrTabLabel(tabOf('Claude: auth spike'), undefined), undefined, "a label you typed that looks like ours");
+  assert.strictEqual(herdrTabLabel(tabOf('Claude · auth spike'), undefined), undefined, "a label you typed that looks like ours");
   assert.strictEqual(herdrTabLabel(tabOf('Claude', [ag, sh]), undefined), undefined, 'a tab with a split');
-  assert.deepStrictEqual(herdrTabLabel(tabOf('Claude: Old'), rec('Claude: Old')), ours, 'the title changed: follows it');
-  assert.strictEqual(herdrTabLabel(tabOf('Claude: Fix login'), rec('Claude: Fix login')), undefined, 'already the same');
-  assert.deepStrictEqual(herdrTabLabel(tabOf('Mine'), rec('Claude: Fix login')), {}, 'renamed since: yours, forgotten');
-  assert.deepStrictEqual(herdrTabLabel(tabOf('Claude: Fix login', [ag, sh]), rec('Claude: Fix login')), { rename: 'Claude' }, 'split: its old label back');
-  assert.deepStrictEqual(herdrTabLabel(tabOf('Claude: Fix login', [sh]), rec('Claude: Fix login')), { rename: 'Claude' }, 'the agent quit: its old label back');
-  assert.deepStrictEqual(herdrTabLabel(tabOf('Claude: Fix login', [sh]), rec('Claude: Fix login', 'w1:t1')), {}, 'no label to give back: forgotten');
+  assert.deepStrictEqual(herdrTabLabel(tabOf('Claude · Old'), rec('Claude · Old')), ours, 'the title changed: follows it');
+  assert.strictEqual(herdrTabLabel(tabOf('Claude · Fix login'), rec('Claude · Fix login')), undefined, 'already the same');
+  assert.deepStrictEqual(herdrTabLabel(tabOf('Mine'), rec('Claude · Fix login')), {}, 'renamed since: yours, forgotten');
+  assert.deepStrictEqual(herdrTabLabel(tabOf('Claude · Fix login', [ag, sh]), rec('Claude · Fix login')), { rename: 'Claude' }, 'split: its old label back');
+  assert.deepStrictEqual(herdrTabLabel(tabOf('Claude · Fix login', [sh]), rec('Claude · Fix login')), { rename: 'Claude' }, 'the agent quit: its old label back');
+  assert.deepStrictEqual(herdrTabLabel(tabOf('Claude · Fix login', [sh]), rec('Claude · Fix login', 'w1:t1')), {}, 'no label to give back: forgotten');
   const long = { ...ag, terminalTitle: 'A very long session title that goes on and on' };
   const cut = herdrTabLabel(tabOf('Claude', [long]), undefined)!.rename!;
   assert.ok(cut.length <= 40 && cut.endsWith('…'), cut);
@@ -422,24 +432,28 @@ console.log('✓ usage: the Today line and Codex credits');
   setAgentNames('herdr');
   assert.strictEqual(paneName(undefined, titled('claude-work', 'Fix the login bug')), 'Claude (work)', 'herdr.agentNames: herdr keeps the row name');
   setAgentNames('title');
-  // The tab says which agent it is, then its session: "Claude (work): Fix the login bug".
-  assert.strictEqual(tabName(undefined, titled('claude-work', 'Fix the login bug')), 'Claude (work): Fix the login bug');
+  // The tab says which agent it is, then its session: "Claude (work) · Fix the login bug".
+  assert.strictEqual(tabName(undefined, titled('claude-work', 'Fix the login bug')), 'Claude (work) · Fix the login bug');
   assert.strictEqual(tabName(undefined, titled('claude-work-2', 'Claude Code')), 'Claude (work)', 'no session title yet');
-  assert.strictEqual(tabName(undefined, titled('claude', 'Pull request removal')), 'Claude: Pull request removal');
-  assert.strictEqual(tabName(undefined, titled('claude-2', 'Pull request removal')), 'Claude: Pull request removal');
+  assert.strictEqual(tabName(undefined, titled('claude', 'Pull request removal')), 'Claude · Pull request removal');
+  assert.strictEqual(tabName(undefined, titled('claude-2', 'Pull request removal')), 'Claude · Pull request removal');
   const shell = { isAgent: false, label: 'x', raw: { pane: { label: 'dev server' } } } as any;
-  assert.strictEqual(tabName(undefined, shell), 'Herdr: dev server', 'a shell keeps the Herdr: prefix');
+  assert.strictEqual(tabName(undefined, shell), 'Shell · dev server', 'a shell says so');
   // The VS Code tab starts with its space; a rename gives Herdr only the name, whatever's left of what we put before it.
   const work = titled('claude-work', 'Fix the login bug');
   const space = { id: 'w1', label: 'web-app', tabs: [{ id: 'w1:t2', label: '2', panes: [] }] } as any;
-  assert.strictEqual(editorTabName(space, work), 'web-app · Claude (work): Fix the login bug');
-  assert.strictEqual(editorTabName(space, shell), 'web-app · Herdr: dev server');
-  assert.strictEqual(editorTabName(space, { isAgent: false, tabId: 'w1:t2', label: 'x', raw: {} } as any), 'web-app · Herdr: Tab 2', "the label of the space's tab");
-  assert.strictEqual(editorTabName(undefined, work), 'Claude (work): Fix the login bug', 'its space is unknown');
-  assert.strictEqual(renamedTabName(space, work, 'web-app · Claude (work): fixer'), 'fixer');
+  assert.strictEqual(editorTabName(space, work), 'web-app · Claude (work) · Fix the login bug');
+  assert.strictEqual(editorTabName(space, shell), 'web-app · Shell · dev server');
+  assert.strictEqual(editorTabName(space, { isAgent: false, tabId: 'w1:t2', label: 'x', raw: {} } as any), 'web-app · Shell · Tab 2', "the label of the space's tab");
+  assert.strictEqual(editorTabName(undefined, work), 'Claude (work) · Fix the login bug', 'its space is unknown');
+  assert.strictEqual(renamedTabName(space, work, 'web-app · Claude (work) · fixer'), 'fixer');
   assert.strictEqual(renamedTabName(space, work, 'Web-App · fixer '), 'fixer');
-  assert.strictEqual(renamedTabName(space, work, 'Claude (work): fixer'), 'fixer');
-  assert.strictEqual(renamedTabName(space, shell, 'web-app · Herdr: logs'), 'logs');
+  assert.strictEqual(renamedTabName(space, work, 'Claude (work) · fixer'), 'fixer');
+  assert.strictEqual(renamedTabName(space, work, 'web-app · Claude (work) · '), '', 'nothing after the dot');
+  assert.strictEqual(tabName(undefined, { isAgent: false, label: 'x', raw: {} } as any), 'Shell', 'not "Shell · shell"');
+  assert.strictEqual(renamedTabName(space, shell, 'web-app · Shell · logs'), 'logs');
+  assert.strictEqual(renamedTabName(space, shell, 'web-app · logs'), 'logs');
+  assert.strictEqual(renamedTabName(space, shell, 'Shell scripts'), 'Shell scripts', 'a name that only starts with Shell');
   assert.strictEqual(renamedTabName(space, shell, 'web-app logs'), 'web-app logs', "a name that only starts like the space's");
   assert.strictEqual(renamedTabName(undefined, undefined, 'logs'), 'logs');
   // The sidebar row: the session title, with the row's name next to it (agentName) so accounts stand apart.
@@ -481,10 +495,10 @@ console.log('✓ usage: the Today line and Codex credits');
   const typed = (id: string, name: string | null, terminalTitle?: string) => ({ ...agent(name as string), id, terminalTitle }) as any;
   setAccountRows(new Map([['w1:pa', 'Claude (work)'], ['w1:pb', 'Claude (work)'], ['w1:pc', 'Claude (other)']]));
   assert.strictEqual(paneName(undefined, typed('w1:pa', null)), 'Claude (work)', 'no name in Herdr: the account names it');
-  assert.strictEqual(tabName(undefined, typed('w1:pa', null, 'Fix the login bug')), 'Claude (work): Fix the login bug');
+  assert.strictEqual(tabName(undefined, typed('w1:pa', null, 'Fix the login bug')), 'Claude (work) · Fix the login bug');
   assert.strictEqual(paneName(undefined, typed('w1:pb', 'claude-2')), 'Claude (work)', "Herdr's generated name");
   assert.strictEqual(paneName(undefined, typed('w1:pc', 'claude-work')), 'Claude (work)', "the row's name wins");
-  assert.strictEqual(tabName(undefined, typed('w1:pb', 'fixer')), 'Claude (work): fixer', 'a chosen name stays its own');
+  assert.strictEqual(tabName(undefined, typed('w1:pb', 'fixer')), 'Claude (work) · fixer', 'a chosen name stays its own');
   assert.strictEqual(paneName(undefined, typed('w1:pz', null)), 'Claude', 'no account row: the agent kind');
   const codex = { ...typed('w1:pa', null), agentKind: 'codex', label: 'Codex' } as any;
   assert.strictEqual(paneName(undefined, codex), 'Codex', "an id reused by another agent kind doesn't take the row");

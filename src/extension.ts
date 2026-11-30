@@ -50,7 +50,6 @@ const PANEL_COMMANDS: Record<string, string> = {
   attach: 'herdr.attach',
   review: 'herdr.reviewChanges',
   attention: 'herdr.focusAttention',
-  toggleShellPanes: 'herdr.toggleShellPanes',
   openSettings: 'herdr.openSettings',
   openHelp: 'herdr.openHelp',
   setupClaudeUsage: 'herdr.setupClaudeUsage',
@@ -88,7 +87,6 @@ export function activate(ctx: vscode.ExtensionContext) {
   const backend: Backend = driver.backend;
   // When did each agent enter its current state? (observed locally; Herdr exposes only a sequence number)
   const stateSince = new Map<string, { status?: AgentStatus; at: number }>();
-  const showShells = () => cfg().get<boolean>('showShellPanes', true);
   /**
    * Change a setting where its current value comes from: a toggle written to the user settings does nothing
    * while the workspace sets the value.
@@ -374,7 +372,7 @@ export function activate(ctx: vscode.ExtensionContext) {
   /** You renamed a Herdr tab: rename the shell's pane, or the agent, in Herdr to match. */
   async function renamedTabByUser(paneId: string, name: string) {
     const hit = paneOf({ paneId });
-    // The tab shows "<space> · <agent>: <name>" (a shell's "<space> · Herdr: <name>"); Herdr gets only the name.
+    // The tab shows "<space> · <agent> · <name>" (a shell's "<space> · Shell · <name>"); Herdr gets only the name.
     const label = renamedTabName(hit?.space, hit?.pane, name);
     if (!hit || !label || !isConnected()) return;
     if (hit.pane.isAgent) {
@@ -503,7 +501,7 @@ export function activate(ctx: vscode.ExtensionContext) {
   function savePaneOrder() {
     void ctx.globalState.update(PANE_ORDER_KEY, Object.fromEntries([...paneOrder].slice(-200)));
   }
-  /** The webview's drop: `order` is the space's rows as shown, the hidden shells keep their place after them. */
+  /** The webview's drop: `order` is the space's rows, agents and shells, as shown. */
   function reorderPanes(spaceId: string | undefined, order: string[]) {
     const sp = model?.spaces.find((s) => s.id === spaceId);
     if (!sp) {
@@ -621,7 +619,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     panel.update(
       buildViewState({
         model,
-        showShells: showShells(),
+        separateShells: cfg().get<boolean>('separateAgentsAndShells', true),
         since: (id) => stateSince.get(id)?.at,
         git,
         mounted: isMounted,
@@ -712,9 +710,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     }
     const targets: ActivityTarget[] = polledSpaces().flatMap((sp) =>
       sp.tabs.flatMap((t) =>
-        t.panes
-          .filter((p) => p.isAgent || showShells())
-          .map((p): ActivityTarget => ({ paneId: p.id, kind: p.isAgent ? 'agent' : 'shell', status: p.status })),
+        t.panes.map((p): ActivityTarget => ({ paneId: p.id, kind: p.isAgent ? 'agent' : 'shell', status: p.status })),
       ),
     );
     void pollSummaries().catch(logError('summaries'));
@@ -1525,7 +1521,6 @@ export function activate(ctx: vscode.ExtensionContext) {
     socketPath,
     render,
     pollUsage,
-    showShells,
     updateWhereSet,
     review,
     ownFolders,
@@ -1600,7 +1595,7 @@ export function activate(ctx: vscode.ExtensionContext) {
         void sync.socketChanged();
       }
       render();
-      if (e.affectsConfiguration('herdr.showShellPanes') || e.affectsConfiguration('herdr.agentDescription')) {
+      if (e.affectsConfiguration('herdr.agentDescription')) {
         pollActivity();
       }
     }),

@@ -61,7 +61,6 @@ function toHtml(bytes, cols, rows) {
   setAgentNames('herdr');
   const state = buildViewState({
     model,
-    showShells: true,
     since: (id) => {
       const p = model.spaces.flatMap((s) => s.tabs.flatMap((t) => t.panes)).find((x) => x.id === id);
       return p?.agentKind && since[p.agentKind] ? now - since[p.agentKind] : undefined;

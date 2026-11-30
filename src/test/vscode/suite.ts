@@ -248,7 +248,7 @@ async function steps(): Promise<void> {
   // 3c. A pane renamed in Herdr renames its tab, without taking focus.
   const firstPane = panesOf(S1).find((id) => id !== plusPane)!;
   herdr('pane', 'rename', firstPane, 'from herdr');
-  await until('the tab renamed (Herdr sends no rename event: the 5s poll picks it up)', () => first.name === 'vsc-int-1 · Herdr: from herdr', 12_000);
+  await until('the tab renamed (Herdr sends no rename event: the 5s poll picks it up)', () => first.name === 'vsc-int-1 · Shell · from herdr', 12_000);
   assert.strictEqual(vscode.window.activeTerminal, plus, 'focus stayed on the active tab');
   step('a pane renamed in Herdr renamed its tab, focus unchanged');
 
@@ -265,7 +265,7 @@ async function steps(): Promise<void> {
   step('Split Terminal split the pane in Herdr');
 
   // 4. Closing the tab yourself (its X: close that exact tab) closes the idle shell in Herdr.
-  const plusTab = vscode.window.tabGroups.all.flatMap((g) => g.tabs).find((t) => t.input instanceof vscode.TabInputTerminal && t.label === 'vsc-int-1 · Herdr: logs here');
+  const plusTab = vscode.window.tabGroups.all.flatMap((g) => g.tabs).find((t) => t.input instanceof vscode.TabInputTerminal && t.label === 'vsc-int-1 · Shell · logs here');
   assert.ok(plusTab, 'the tab is in the editor area');
   await vscode.window.tabGroups.close(plusTab);
   await until('the tab closed', () => !ours().includes(plus));

@@ -1,7 +1,7 @@
 // The Spaces section: "This window" / "Other spaces" (or one list), space cards with their git line, agents and
-// a foldable Shells group.
+// a foldable Shells group (or both in one list, herdr.separateAgentsAndShells off).
 import { memo, useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
-import type { SpaceView, ViewState } from '../../src/sidebar/viewState';
+import type { PaneView, SpaceView, ViewState } from '../../src/sidebar/viewState';
 import { ago } from '../../src/util/format';
 import { post, postReorder, postShownSpaces, postSpaceOrder, useClock, type UiState } from './host';
 import { AgentRow, keepFocus, type Reorder, shellState, ShellRow, useDragMove } from './Rows';
@@ -178,6 +178,14 @@ function listReorder(group: string, ids: string[], save: (ids: string[]) => void
   };
 }
 
+/** Moving rows within the one list of a space that mixes agents and shells (SpaceView.mixed). */
+function mixedReorder(sp: SpaceView, ids: string[]): Reorder | undefined {
+  if (ids.length < 2) {
+    return undefined;
+  }
+  return listReorder(`${sp.id}/mixed`, ids, (order) => postReorder(sp.id, order));
+}
+
 /**
  * Moving rows within one of a space's lists (`agents` or `shells`); what's saved is the whole space's order, the
  * other list as it shows. Only the sidebar's order: Herdr's tabs stay where they are.
@@ -249,6 +257,34 @@ function ShellGroup({ sp, ui, update }: { sp: SpaceView; ui: UiState; update: Up
   );
 }
 
+/** A card's rows: the agents, then the Shells group; or all in one list (herdr.separateAgentsAndShells off). */
+function SpaceRows({ sp, ui, update }: { sp: SpaceView; ui: UiState; update: Update }) {
+  const row = (p: PaneView, reorder: Reorder | undefined) => {
+    const props = {
+      p,
+      reorder,
+      expanded: !!ui.expanded[p.id],
+      onExpand: (o: boolean) => update((u) => ({ ...u, expanded: { ...u.expanded, [p.id]: o } })),
+    };
+    if (p.kind === 'agent') {
+      return <AgentRow key={p.id} {...props} />;
+    }
+    return <ShellRow key={p.id} {...props} />;
+  };
+  if (sp.mixed) {
+    const byId = new Map([...sp.agents, ...sp.shells].map((p) => [p.id, p]));
+    const order = mixedReorder(sp, sp.mixed);
+    return <>{sp.mixed.map((id) => row(byId.get(id)!, order))}</>;
+  }
+  const agentOrder = reorderOf(sp, 'agents');
+  return (
+    <>
+      {sp.agents.map((a) => row(a, agentOrder))}
+      <ShellGroup sp={sp} ui={ui} update={update} />
+    </>
+  );
+}
+
 /**
  * Where the space lives: its folder (shortened, the full path on hover), and for a worktree, whose checkout it is
  * (left out under its repository's card, herdr.groupWorktrees: where it's drawn says so).
@@ -299,7 +335,6 @@ interface CardProps {
   sp: SpaceView;
   ui: UiState;
   update: Update;
-  showShells: boolean;
   worktrees: boolean;
   /** The card can be dragged to another place in its section. */
   reorder?: Reorder;
@@ -307,7 +342,7 @@ interface CardProps {
   spacesReordered: boolean;
 }
 
-function SpaceCardView({ sp, ui, update, showShells, worktrees, reorder, spacesReordered }: CardProps) {
+function SpaceCardView({ sp, ui, update, worktrees, reorder, spacesReordered }: CardProps) {
   const drag = useDragMove(sp.id, reorder);
   // New worktree, when the driver makes worktree spaces.
   const repo = !!sp.git && worktrees;
@@ -355,15 +390,10 @@ function SpaceCardView({ sp, ui, update, showShells, worktrees, reorder, spacesR
   if (reorder) {
     title += ' Drag it, or Alt+Up/Down, to move it.';
   }
-  let empty = 'No agents in this space';
-  if (showShells) {
-    empty = 'No agents or shells in this space';
-  }
   let section = 'space';
   if (sp.mounted) {
     section = 'space-mounted';
   }
-  const agentOrder = reorderOf(sp, 'agents');
   let openTitle = "Open this space: its folder and its agents' and shells' tabs (in its own window or this one)";
   if (sp.elsewhere) {
     openTitle = 'Bring forward the window that has this space open';
@@ -437,11 +467,8 @@ function SpaceCardView({ sp, ui, update, showShells, worktrees, reorder, spacesR
       </div>
       {open && (
         <div className="space-body">
-          {sp.agents.map((a) => (
-            <AgentRow key={a.id} p={a} reorder={agentOrder} expanded={!!ui.expanded[a.id]} onExpand={(o) => update((u) => ({ ...u, expanded: { ...u.expanded, [a.id]: o } }))} />
-          ))}
-          <ShellGroup sp={sp} ui={ui} update={update} />
-          {!sp.agents.length && !sp.shells.length && <div className="empty-note">{empty}</div>}
+          <SpaceRows sp={sp} ui={ui} update={update} />
+          {!sp.agents.length && !sp.shells.length && <div className="empty-note">No agents or shells in this space</div>}
         </div>
       )}
     </section>
@@ -455,7 +482,6 @@ const SpaceCard = memo(
     a.sp === b.sp &&
     a.ui === b.ui &&
     a.update === b.update &&
-    a.showShells === b.showShells &&
     a.worktrees === b.worktrees &&
     a.spacesReordered === b.spacesReordered &&
     a.reorder?.key === b.reorder?.key,
@@ -562,7 +588,6 @@ export function SpacesSection({ state, ui, update }: { state: ViewState; ui: UiS
         sp={sp}
         ui={ui}
         update={update}
-        showShells={state.showShells}
         worktrees={state.worktrees}
         reorder={reorder}
         spacesReordered={state.spacesReordered}
