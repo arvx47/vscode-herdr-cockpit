@@ -1,7 +1,7 @@
 name: Release
 
 # Push a tag like v0.1.0 (matching package.json's version) to release. Re-running is safe: an existing
-# GitHub release gets its files replaced, and stores skip a version they already have.
+# GitHub release gets its files replaced, and the Marketplace skips a version it already has.
 on:
   push:
     tags: ['v*']
@@ -75,33 +75,3 @@ jobs:
           allow-no-subscriptions: true
       - name: Publish to the VS Code Marketplace
         run: npx --yes @vscode/vsce@3.9.2 publish --azure-credential --skip-duplicate --packagePath herdr-workspaces.vsix
-
-  # Open VSX (Cursor, Kiro, Positron). With the repository variable OVSX_TRUSTED_PUBLISHING = true it uses Open VSX
-  # Trusted Publishing: this workflow's GitHub OIDC token is exchanged for a 5-minute token for this one extension,
-  # so nothing is stored. Otherwise the OVSX_PAT secret, if set. See RELEASING.md.
-  openvsx:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      id-token: write
-      contents: read
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          name: vsix
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 20
-      - name: Publish to Open VSX
-        env:
-          TRUSTED: ${{ vars.OVSX_TRUSTED_PUBLISHING }}
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        run: |
-          if [ "$TRUSTED" = "true" ]; then
-            # A token would take precedence over trusted publishing: leave it out.
-            env -u OVSX_PAT npx --yes ovsx@1.2.0 publish herdr-workspaces.vsix --trusted-publishing --skip-duplicate
-          elif [ -n "$OVSX_PAT" ]; then
-            npx --yes ovsx@1.2.0 publish herdr-workspaces.vsix --skip-duplicate
-          else
-            echo "Open VSX publishing isn't set up (see RELEASING.md): skipping"
-          fi

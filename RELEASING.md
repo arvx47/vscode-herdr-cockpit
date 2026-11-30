@@ -4,11 +4,11 @@
    CHANGELOG's "Unreleased" section into that version.
 2. Commit, push, then tag: `git tag -a v0.4.0 -m "Herdr Workspaces v0.4.0" && git push origin v0.4.0`.
 3. The **Release** workflow tests and packages the extension, creates the GitHub release with
-   `herdr-workspaces.vsix` (the Herdr plugin downloads that name), and publishes to the stores that are set up below.
-   Re-running it is safe: the release's files are replaced and stores skip versions they already have.
+   `herdr-workspaces.vsix` (the Herdr plugin downloads that name), and publishes to the VS Code Marketplace once that's set up below.
+   Re-running it is safe: the release's files are replaced and the Marketplace skips a version it already has.
 
-Without store publishing set up, upload the `.vsix` from the release by hand: the Marketplace's
-publisher page (**⋯ → Update**), and `npx ovsx publish herdr-workspaces.vsix -p <token>` for Open VSX.
+Without that set up, upload the `.vsix` from the release by hand on the Marketplace's publisher page
+(**⋯ → Update**). Cursor, Kiro and Positron don't use the Marketplace: there, install the `.vsix` from the release.
 
 ## VS Code Marketplace: Microsoft Entra ID (one-time setup)
 
@@ -35,25 +35,3 @@ repository's `marketplace` environment. No secret is stored anywhere, and no Azu
    open **Members → Add**, paste that ID, and give it the **Contributor** role.
 
 The next tag publishes to the Marketplace. To publish an existing tag, re-run its Release workflow.
-
-## Open VSX (Cursor, Kiro, Positron): Trusted Publishing (one-time setup)
-
-Open VSX's Trusted Publishing works like the Marketplace setup above: the workflow trades its GitHub OIDC token
-for a 5-minute token that can publish only this extension, so nothing is stored. It needs the namespace to have an
-owner and the extension to exist, so the first version is published by hand.
-
-1. **Account.** Sign in at https://open-vsx.org with GitHub, link an Eclipse account and sign the Publisher
-   Agreement (on the profile page). Then create the `arvx47` namespace: `npx ovsx create-namespace arvx47 -p <token>` (token from step 2).
-2. **First version, by hand.** **Settings → Access Tokens → Generate new token**, then in your own terminal:
-   `npx ovsx publish herdr-workspaces-0.4.0.vsix -p <token>` (the `.vsix` is on the GitHub release). Afterwards
-   delete the token (**Delete all**): it isn't needed again.
-3. **Claim the namespace.** Open a "claim namespace ownership" issue at
-   https://github.com/EclipseFdn/open-vsx.org/issues/new/choose for `arvx47`, linking this repository.
-   Until an owner is set, the namespace (and the extension) show as unverified. Ownership is required for step 4.
-4. **Trusted publisher.** Once you're the owner: **Settings → Trusted Publishers**, namespace `arvx47`,
-   extension `herdr-workspaces`, provider **GitHub Actions**: owner `arvx47`, repository
-   `vscode-herdr-cockpit`, workflow filename `release.yml`, no environment.
-5. **Turn it on.** In this repository: **Settings → Secrets and variables → Actions → Variables → New repository
-   variable** `OVSX_TRUSTED_PUBLISHING` = `true`.
-
-Without step 5 the workflow falls back to an `OVSX_PAT` secret if there is one, and otherwise skips Open VSX.
