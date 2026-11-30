@@ -17,6 +17,14 @@ const ESC = '\x1b';
  * (drags and the wheel come to us), and bracketed paste (pastes arrive marked; shells and agents expect it).
  */
 export const PRELUDE = `${ESC}[?1049h${ESC}[?1002h${ESC}[?1006h${ESC}[?2004h`;
+/**
+ * Turn mouse reporting off and on again. xterm.js (6.1.0-beta.337, in VS Code 1.148) listens for drags and releases on
+ * the page from each press: it adds the new listener, then removes the last press's, and both are the same function.
+ * A release normally removes it first. After one that never comes, the add does nothing and the remove takes the only
+ * listener away, at every press from then on: no drags and no releases. Only turning reporting off makes it forget
+ * the old listener; `?1002h` alone doesn't.
+ */
+export const MOUSE_RESET = `${ESC}[?1002l${ESC}[?1002h${ESC}[?1006h`;
 /** Undo the prelude when the tab closes. */
 export const POSTLUDE = `${ESC}[?2004l${ESC}[?1006l${ESC}[?1002l${ESC}[?1049l`;
 
@@ -53,6 +61,44 @@ export function parseInput(data: string): InputToken[] {
   }
   if (last < data.length) out.push({ kind: 'data', text: data.slice(last) });
   return out;
+}
+
+/**
+ * Follows the mouse buttons, to notice when xterm.js stopped reporting drags and releases (see MOUSE_RESET): a press
+ * while the press before it has no release, whatever the buttons (they share the listeners).
+ */
+export class MousePresses {
+  private down?: { button: number; x: number; y: number; moves: number };
+
+  /**
+   * A mouse event, in order. `ended`: what came with the press that just ended, for the log (never any text).
+   * `stuck`: send MOUSE_RESET. It drops this press's listeners too, so its release won't come and the press is
+   * forgotten: else the next press would look stuck as well, and every drag would be lost to a reset.
+   */
+  event(t: Extract<InputToken, { kind: 'mouse' }>): { ended?: string; stuck?: boolean } {
+    if (t.wheel) {
+      return {};
+    }
+    const p = this.down;
+    if (t.motion) {
+      if (p) {
+        p.moves++;
+      }
+      return {};
+    }
+    this.down = undefined;
+    if (t.release) {
+      if (!p) {
+        return {};
+      }
+      return { ended: `button ${p.button} pressed at ${p.x},${p.y}, ${p.moves} movements, released at ${t.x},${t.y}` };
+    }
+    if (p) {
+      return { ended: `button ${p.button} pressed at ${p.x},${p.y}, ${p.moves} movements, no release`, stuck: true };
+    }
+    this.down = { button: t.button, x: t.x, y: t.y, moves: 0 };
+    return {};
+  }
 }
 
 // ---------- the screen ----------

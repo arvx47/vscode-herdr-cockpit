@@ -15,7 +15,7 @@ import { EXTENSION_NAME, MESSAGE_PREFIX } from '../../util/brand';
 import { errorText } from '../../util/errors';
 import { HerdrStream, isTakenOver, StreamMode } from './herdrStream';
 import { FindController } from './termFindController';
-import { InputToken, isDeleteKey, parseInput, POSTLUDE, PRELUDE, Screen, ScrollDir } from './termScreen';
+import { InputToken, isDeleteKey, MOUSE_RESET, MousePresses, parseInput, POSTLUDE, PRELUDE, Screen, ScrollDir } from './termScreen';
 import { PaneTab, PtyOptions, TAB_ACTIONS, TabAction } from '../paneTab';
 
 export interface BuiltinDeps {
@@ -89,6 +89,8 @@ export class HerdrPty implements PaneTab {
   private toastTimer?: NodeJS.Timeout;
   /** The left button's press, to tell a click (sent to the program) from a drag (a selection). */
   private press?: { x: number; y: number; moved: boolean };
+  /** Notices when the editor stops reporting drags and releases. Kept while paused: the editor's terminal stays. */
+  private readonly presses = new MousePresses();
   /** The stream ended without the tab being closed: the tab now only shows a note. */
   ended = false;
   /** observe: another client has the pane and the tab shows it read-only. */
@@ -238,6 +240,7 @@ export class HerdrPty implements PaneTab {
     const { cols, rows } = screen;
     this.stream?.release(); // a replaced stream's close is ignored below
     this.mode = mode;
+    this.deps.log(`built-in terminal ${target}: connecting (${mode}, ${cols}x${rows})`);
     if (mode === 'control') {
       // Before Herdr hands it over, so the window losing it can read who took it.
       this.controlSince = Date.now();
@@ -297,6 +300,23 @@ export class HerdrPty implements PaneTab {
     this.deps.log(`built-in terminal ${this.paneId ?? '(new pane)'}: selection: ${what} (${this.mode}, ${waiting} frames waiting)`);
   }
 
+  /** Log each press with what came after it, and repair the editor's mouse reporting when it's stuck. */
+  private watchMouse(data: string) {
+    for (const t of parseInput(data)) {
+      if (t.kind !== 'mouse') {
+        continue;
+      }
+      const { ended, stuck } = this.presses.event(t);
+      if (ended) {
+        this.logSelection(ended);
+      }
+      if (stuck) {
+        this.logSelection('the editor stopped reporting drags and releases: turning mouse reporting off and on');
+        this.writer.fire(MOUSE_RESET);
+      }
+    }
+  }
+
   /** Clear the selection, and repaint the rows it was on. */
   private dropSelection(screen: Screen, why: string) {
     if (screen.hasSelection()) {
@@ -337,6 +357,7 @@ export class HerdrPty implements PaneTab {
     data = data.replace(ACTION_SEQ, (_, a: string) => (actions.push(a), ''));
     for (const a of actions) if ((TAB_ACTIONS as readonly string[]).includes(a)) this.action(a as TabAction);
     if (!data) return;
+    this.watchMouse(data);
     if (this.mode === 'observe') return this.observeInput(screen, data);
     if (this.finder.active) return this.findInput(screen, data);
     for (const t of parseInput(data)) {

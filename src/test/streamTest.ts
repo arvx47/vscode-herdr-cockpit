@@ -5,7 +5,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { HerdrStream, isTakenOver } from '../drivers/herdr/herdrStream';
-import { parseInput, Screen } from '../drivers/herdr/termScreen';
+import { InputToken, MOUSE_RESET, MousePresses, parseInput, Screen } from '../drivers/herdr/termScreen';
 
 (async () => {
   // ---------- input ----------
@@ -16,6 +16,25 @@ import { parseInput, Screen } from '../drivers/herdr/termScreen';
     ['a', 'down@4,1', 'drag@8,2', 'up@8,2', 'b', 'up@0,0', 'down@0,0', 'down@1,1+shift'],
   );
   console.log('✓ input: keystrokes and SGR mouse reports (press, drag, release, wheel, modifiers)');
+
+  // ---------- xterm.js stops reporting drags and releases after a lost release ----------
+  const presses = new MousePresses();
+  const send = (data: string) =>
+    parseInput(data)
+      .filter((x): x is Extract<InputToken, { kind: 'mouse' }> => x.kind === 'mouse')
+      .map((x) => presses.event(x));
+  const [press, move, release, wheel] = ['\x1b[<0;5;2M', '\x1b[<32;9;3M', '\x1b[<0;9;3m', '\x1b[<64;1;1M'];
+  const isStuck = (data: string) => send(data).some((x) => x.stuck);
+  assert.deepStrictEqual(send(press + move + move + release).pop(), { ended: 'button 0 pressed at 4,1, 2 movements, released at 8,2' });
+  assert.strictEqual(isStuck(press + release + press + release + press + release), false, 'a triple click is fine');
+  assert.strictEqual(isStuck(press + move + wheel), false, 'a lost release shows only at the next press');
+  assert.deepStrictEqual(send(press), [{ ended: 'button 0 pressed at 4,1, 1 movements, no release', stuck: true }]);
+  assert.strictEqual(isStuck(press + move + release), false, 'one reset is enough: the press it dropped is forgotten');
+  assert.strictEqual(isStuck('\x1b[<2;5;2M'), false);
+  assert.strictEqual(isStuck(press), true, 'a lost right-button release (a context menu) counts too');
+  assert.strictEqual(isStuck(release + press + release), false, 'a late release after the reset is ignored');
+  assert.ok(MOUSE_RESET.indexOf('\x1b[?1002l') < MOUSE_RESET.indexOf('\x1b[?1002h') && MOUSE_RESET.includes('\x1b[?1002l'), 'off first, then on');
+  console.log('✓ mouse: a press after a lost release resets reporting, once');
 
   // ---------- selection ----------
   const s = new Screen(20, 5);
