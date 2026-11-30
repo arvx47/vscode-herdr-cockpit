@@ -5,6 +5,11 @@ Versions up to 0.1.2 were published as **Herdr Hub** (`sriharirao.herdr-hub`).
 
 From 0.4.0 this fork is published as **Herdr Workspaces** (`arvx47.herdr-workspaces`), separately from upstream Herdr Cockpit (`sriharirao.herdr-cockpit`, 0.2.x).
 
+## 0.4.7
+
+- **Selecting across many lines is lighter.** Each mouse movement redraws only the rows the selection changed, not all of it.
+- **Less drawing while agents work.** The sidebar's working icon turns in steps, so it no longer redraws at the screen's full refresh rate, and the status bar's working icon stays still.
+
 ## 0.4.5
 
 - **Tabs say which space they belong to:** a tab's name starts with its space (`web-app · Claude: Fix login`, `web-app · Herdr: Tab 2`) and follows the space when you rename it. Herdr's own tabs and the sidebar's rows keep their names, since they're already listed by space. Renaming a tab still gives Herdr only the name, without the space.

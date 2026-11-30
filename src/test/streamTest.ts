@@ -42,6 +42,44 @@ import { parseInput, Screen } from '../drivers/herdr/termScreen';
   assert.strictEqual(s.mouse({ x: 8, y: 1, release: false, motion: false }, 9350).copy, 'second line here', 'triple-click: the line');
   console.log('✓ selection: drag (both ways, across a wrap), click, double-click word, triple-click line');
 
+  // ---------- a movement repaints only the rows between the selection's old end and its new one ----------
+  const size = { cols: 20, rows: 8 };
+  const rowsText = [...Array(size.rows).keys()].map((i) => `row ${i} text`).join('\r\n');
+  const part = new Screen(size.cols, size.rows);
+  await part.write(rowsText);
+  // What the tab shows: the same text, with each repaint written over it.
+  const shown = new Screen(size.cols, size.rows);
+  await shown.write(rowsText);
+  const inverted = (sc: Screen) => {
+    const out: string[] = [];
+    for (let y = 0; y < size.rows; y++) {
+      const line = sc.term.buffer.active.getLine(y)!;
+      let row = '';
+      for (let x = 0; x < size.cols; x++) {
+        row += line.getCell(x)!.isInverse() ? '#' : '.';
+      }
+      out.push(row);
+    }
+    return out;
+  };
+  part.mouse({ x: 4, y: 3, release: false, motion: false }, 0);
+  const repainted: number[][] = [];
+  // Down, further down, along a row, back up past where it started, and down again.
+  for (const [x, y] of [[6, 4], [2, 7], [9, 7], [5, 1], [8, 0], [4, 3], [10, 5]]) {
+    const step = part.mouse({ x, y, release: false, motion: true }, 0);
+    repainted.push(step.repaint);
+    await shown.write(part.paint(step.repaint));
+    const whole = new Screen(size.cols, size.rows);
+    await whole.write(rowsText);
+    await whole.write(part.paint(part.allRows()));
+    assert.deepStrictEqual(inverted(shown), inverted(whole), `the same as repainting every row, at ${x},${y}`);
+    whole.dispose();
+  }
+  assert.deepStrictEqual(repainted.slice(0, 3), [[3, 4], [4, 5, 6, 7], [7]], 'only the rows that changed');
+  part.dispose();
+  shown.dispose();
+  console.log('✓ selection: a movement repaints only the rows that changed, and looks the same as a full repaint');
+
   // ---------- dragging past the edge scrolls (Herdr repaints the view one frame per scroll) ----------
   const tall = new Screen(20, 5);
   const view = (top: number) => `\x1b[2J\x1b[H${[0, 1, 2, 3, 4].map((i) => `L${top + i}`).join('\r\n')}`;

@@ -1311,7 +1311,8 @@ export function activate(ctx: vscode.ExtensionContext) {
     const { blocked, done, working } = countByStatus(model);
     status.text = [
       `$(hubot) ${agents.length}`,
-      working ? `$(sync~spin) ${working}` : '',
+      // Still: a spinning icon keeps every window redrawing for as long as any agent works.
+      working ? `$(sync) ${working}` : '',
       blocked ? `$(warning) ${blocked}` : '',
       done ? `$(pass-filled) ${done}` : '',
     ]

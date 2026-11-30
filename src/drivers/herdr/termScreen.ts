@@ -308,6 +308,19 @@ export class Screen {
     }
     return ys;
   }
+  /**
+   * Rows on screen between two content rows, both included. Moving a selection's end changes only the rows between
+   * where it was and where it is, so a drag over many lines repaints one or two rows per movement, not all of them.
+   */
+  private rowsBetween(a: number, b: number): number[] {
+    const first = Math.max(0, Math.min(a, b) + this.offset);
+    const last = Math.min(this.rows - 1, Math.max(a, b) + this.offset);
+    const ys: number[] = [];
+    for (let y = first; y <= last; y++) {
+      ys.push(y);
+    }
+    return ys;
+  }
   clearSelection(): number[] {
     const rows = this.rowsOf();
     this.anchor = this.head = this.headY = undefined;
@@ -482,11 +495,15 @@ export class Screen {
       return { repaint: before };
     }
     if (ev.motion && this.selecting && this.anchor) {
-      const before = this.rowsOf();
+      const from = this.head ?? this.anchor;
       this.head = { x: c.x, r: c.y - this.offset };
       this.headY = c.y;
-      this.keep();
-      return { repaint: [...new Set([...before, ...this.rowsOf()])] };
+      // Rows on screen are read when they're copied or before a scroll (scrollSent()), so movements keep them only
+      // when the view scrolled, or a scroll is on its way and could take them out of view.
+      if (this.offset !== 0 || this.pending) {
+        this.keep();
+      }
+      return { repaint: this.rowsBetween(from.r, this.head.r) };
     }
     if (ev.release && this.selecting) {
       this.selecting = false;

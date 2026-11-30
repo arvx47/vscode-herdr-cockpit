@@ -571,7 +571,8 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 /* Agent logos are inline SVG strings (media/agent-icons.js): the wrapper takes no space of its own. */
 .logo-svg { display: contents; }
 
-.spin { animation: spin 1s linear infinite; }
+/* In steps, not smoothly: a smooth turn redraws at the display's refresh rate (240 times a second on a 240Hz one). */
+.spin { animation: spin 1.2s steps(8) infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::after { animation: none !important; transition: none !important; }
