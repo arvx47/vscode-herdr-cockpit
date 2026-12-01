@@ -4,34 +4,35 @@
    CHANGELOG's "Unreleased" section into that version.
 2. Commit, push, then tag: `git tag -a v0.4.0 -m "Herdr Workspaces v0.4.0" && git push origin v0.4.0`.
 3. The **Release** workflow tests and packages the extension, creates the GitHub release with
-   `herdr-workspaces.vsix` (the Herdr plugin downloads that name), and publishes to the VS Code Marketplace once that's set up below.
+   `herdr-workspaces.vsix` (the Herdr plugin downloads that name), and publishes to the VS Code Marketplace (one-time setup below).
    Re-running it is safe: the release's files are replaced and the Marketplace skips a version it already has.
 
-Without that set up, upload the `.vsix` from the release by hand on the Marketplace's publisher page
+If publishing fails, upload the `.vsix` from the release by hand on the Marketplace's publisher page
 (**⋯ → Update**). Cursor, Kiro and Positron don't use the Marketplace: there, install the `.vsix` from the release.
 
-## VS Code Marketplace: Microsoft Entra ID (one-time setup)
+## VS Code Marketplace: Trusted Publishing (one-time setup)
 
-The Marketplace no longer takes personal access tokens after 2026-12-01. The workflow signs in as an Entra ID
-app registration instead: GitHub hands the job a short-lived identity token, and Entra trusts it only for this
-repository's `marketplace` environment. No secret is stored anywhere, and no Azure subscription is needed.
+The workflow publishes with the Marketplace's
+[Trusted Publishing](https://developer.microsoft.com/blog/trusted-publishing-visual-studio-marketplace/): GitHub
+hands the job a short-lived identity token, and the Marketplace exchanges it for one that lasts up to 15 minutes,
+only for the repository, workflow and environment in the publisher's policy. No token or secret is stored, and
+no Azure setup is needed.
 
-1. **App registration.** In the Azure portal (signed in with the account that owns the Marketplace
-   publisher): **Microsoft Entra ID → App registrations → New registration**. Name: `herdr-workspaces-publisher`;
-   supported account types: **this organizational directory only**; no redirect URI. **Register**, then copy
-   the **Application (client) ID** and the **Directory (tenant) ID** from its Overview page.
-2. **Federated credential.** In the app: **Certificates & secrets → Federated credentials → Add credential**.
-   Scenario: **GitHub Actions deploying Azure resources**. Organization `arvx47`, repository
-   `vscode-herdr-workspaces`, entity type **Environment**, environment name `marketplace`. Name it `github-marketplace`
-   and **Add**. (Its subject is `repo:arvx47/vscode-herdr-workspaces:environment:marketplace`.)
-3. **GitHub environment and variables.** In the repository: **Settings → Environments → New environment**
-   `marketplace`. Under **Deployment branches and tags**, choose **Selected branches and tags** and add the
-   branch `main` and the tag pattern `v*`, so nothing else can use it. Then **Settings → Secrets and variables
-   → Actions → Variables → New repository variable**: `AZURE_CLIENT_ID` (the client ID) and
-   `AZURE_TENANT_ID` (the tenant ID). These are identifiers, not secrets.
-4. **The app's Azure DevOps ID.** Run **Actions → Marketplace identity → Run workflow** (on `main`). Its
-   summary shows the app's Azure DevOps profile ID.
-5. **Add the app to the publisher.** On https://marketplace.visualstudio.com/manage/publishers/arvx47,
-   open **Members → Add**, paste that ID, and give it the **Contributor** role.
+1. **Turn on Actions.** This repository is a fork: open its **Actions** tab, and if it asks, enable the workflows.
+2. **GitHub environment.** In the repository: **Settings → Environments → New environment** `marketplace`.
+   Under **Deployment branches and tags**, choose **Selected branches and tags** and add only the tag pattern
+   `v*`, so nothing else can use it.
+3. **Marketplace policy.** On https://marketplace.visualstudio.com/manage/publishers/arvx47, open
+   **Trusted Publishing**, expand **Create**, fill in these values and select **Create**:
 
-The next tag publishes to the Marketplace. To publish an existing tag, re-run its Release workflow.
+   | Field | Value |
+   |---|---|
+   | Policy name | `Release workflow` |
+   | Repository owner | `arvx47` |
+   | Repository | `vscode-herdr-workspaces` |
+   | Workflow | `release.yml` |
+   | Environment | `marketplace` |
+
+The next tag publishes to the Marketplace. Re-running an older tag's Release workflow uses the workflow file from
+that tag, so only tags that include this setup can publish this way. If the repository, `release.yml` or the
+environment is renamed, update the policy too.

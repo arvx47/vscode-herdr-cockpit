@@ -49,29 +49,24 @@ jobs:
             gh release create "$GITHUB_REF_NAME" "${files[@]}" --title "Herdr Workspaces ${GITHUB_REF_NAME}" --notes-file CHANGELOG.md
           fi
 
-  # VS Code Marketplace, signed in with Microsoft Entra ID (no stored token): GitHub's OIDC token is exchanged
-  # for an Entra token through the app registration's federated credential, which trusts only this repository's
-  # `marketplace` environment. Set up once, see RELEASING.md. Skipped until the AZURE_CLIENT_ID variable exists.
+  # VS Code Marketplace, with its Trusted Publishing (no stored token): vsce exchanges GitHub's OIDC token for a
+  # Marketplace one that lasts up to 15 minutes. The publisher's policy names this repository, this file
+  # (release.yml) and the `marketplace` environment, so renaming any of them means changing the policy too.
+  # Set up once, see RELEASING.md.
   marketplace:
     needs: build
-    if: vars.AZURE_CLIENT_ID != ''
+    if: github.repository == 'arvx47/vscode-herdr-workspaces'
     runs-on: ubuntu-latest
     environment: marketplace
     permissions:
       id-token: write
-      contents: read
     steps:
       - uses: actions/download-artifact@v7
         with:
           name: vsix
       - uses: actions/setup-node@v6
         with:
-          node-version: 20
-      # Pinned to a commit: this step can sign in as the publishing app. Update the SHA and comment together.
-      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
-        with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          allow-no-subscriptions: true
+          node-version: 22 # vsce 4.1.1 needs it
+      # Pinned: this step can publish. vsce 4.1.1 has --oidc; 3.9.2 doesn't.
       - name: Publish to the VS Code Marketplace
-        run: npx --yes @vscode/vsce@3.9.2 publish --azure-credential --skip-duplicate --packagePath herdr-workspaces.vsix
+        run: npx --yes @vscode/vsce@4.1.1 publish --oidc --skip-duplicate --packagePath herdr-workspaces.vsix
