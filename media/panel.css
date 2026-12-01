@@ -242,6 +242,8 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
   padding: var(--sp-2) var(--sp-5) var(--sp-2) var(--indent);
   font-size: var(--fs-sm); color: var(--muted);
 }
+/* No git line under it (not a git repository): the room that line leaves below itself. */
+.space-folder:not(:has(+ .space-meta)) { padding-bottom: var(--sp-4); }
 .space-folder .codicon { font-size: var(--ic-md); flex: none; }
 .space-folder .worktree-of { flex: none; }
 /* A worktree: the folder with a folder icon, then "Worktree of app" with its icon, the icons one above the other. */

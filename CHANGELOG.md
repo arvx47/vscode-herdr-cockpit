@@ -5,6 +5,10 @@ Versions up to 0.1.2 were published as **Herdr Hub** (`sriharirao.herdr-hub`).
 
 From 0.4.0 this fork is published as **Herdr Workspaces** (`arvx47.herdr-workspaces`), separately from upstream Herdr Cockpit (`sriharirao.herdr-cockpit`, 0.2.x).
 
+## 0.4.11
+
+- **No empty gap in the card of a space without a git repository.** Its folder line, or its name, is followed right away by its agents and shells.
+
 ## 0.4.10
 
 - **Shell tabs say `Shell ·` instead of `Herdr:`:** `web-app · Shell · Tab 2`, the same shape as an agent's `web-app · Claude · Fix login`. Renaming a tab still gives Herdr only the name.

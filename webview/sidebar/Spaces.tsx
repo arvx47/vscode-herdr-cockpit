@@ -457,14 +457,17 @@ function SpaceCardView({ sp, ui, update, worktrees, reorder, spacesReordered }: 
         )}
       </div>
       <FolderLine sp={sp} />
-      <div className="space-meta">
-        <GitLine sp={sp} />
-        {sp.tokens.map((t) => (
-          <span className="m" key={t}>
-            {t}
-          </span>
-        ))}
-      </div>
+      {/* Not drawn when empty (a folder that isn't a git repository): its padding would leave a gap. */}
+      {(sp.git || sp.tokens.length > 0) && (
+        <div className="space-meta">
+          <GitLine sp={sp} />
+          {sp.tokens.map((t) => (
+            <span className="m" key={t}>
+              {t}
+            </span>
+          ))}
+        </div>
+      )}
       {open && (
         <div className="space-body">
           <SpaceRows sp={sp} ui={ui} update={update} />
