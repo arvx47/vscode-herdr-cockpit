@@ -1,4 +1,4 @@
-# Keeps the workflows' actions current. The vsce version in release.yml is updated by hand.
+# Keeps the workflows' actions current. The vsce version in publish.yml is updated by hand.
 version: 2
 updates:
   - package-ecosystem: github-actions

@@ -3,7 +3,7 @@
 1. Set `version` in `package.json` (and `plugin/herdr-plugin.toml` when the plugin changed), and turn the
    CHANGELOG's "Unreleased" section into that version.
 2. Commit, push, then tag: `git tag -a v0.4.0 -m "Herdr Workspaces v0.4.0" && git push origin v0.4.0`.
-3. The **Release** workflow tests and packages the extension, creates the GitHub release with
+3. The **Publish** workflow (`publish.yml`; its **Publish VSIX to GitHub** and **Publish to Marketplace** jobs) tests and packages the extension, creates the GitHub release with
    `herdr-workspaces.vsix` (the Herdr plugin downloads that name), and publishes to the VS Code Marketplace (one-time setup below).
    Re-running it is safe: the release's files are replaced and the Marketplace skips a version it already has.
 
@@ -27,12 +27,12 @@ no Azure setup is needed.
 
    | Field | Value |
    |---|---|
-   | Policy name | `Release workflow` |
+   | Policy name | `Publish workflow` |
    | Repository owner | `arvx47` |
    | Repository | `vscode-herdr-workspaces` |
-   | Workflow | `release.yml` |
+   | Workflow | `publish.yml` |
    | Environment | `marketplace` |
 
-The next tag publishes to the Marketplace. Re-running an older tag's Release workflow uses the workflow file from
-that tag, so only tags that include this setup can publish this way. If the repository, `release.yml` or the
+The next tag publishes to the Marketplace. Re-running an older tag's workflow uses the workflow file from
+that tag, so only tags that include this setup can publish this way. If the repository, `publish.yml` or the
 environment is renamed, update the policy too.

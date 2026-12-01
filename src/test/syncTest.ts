@@ -207,8 +207,23 @@ async function main() {
   const failing2 = w.sync.refresh();
   await until('diagnosing', () => w.state.diagnosed === 2);
   const snapshotsBefore = snapshots;
+  let kicks = 0;
+  const kick = w.sync.kick.bind(w.sync);
+  w.sync.kick = () => {
+    kicks++;
+    return kick();
+  };
   await mock.start(); // the socket file appears: the watcher kicks while the refresh is still diagnosing
-  await sleep(100);
+  // macOS can report a file late, or miss one made right after the watch starts (seen once on GitHub's
+  // runner), so keep changing the folder until the watcher notices. Only the watcher can kick here.
+  const watchEnd = Date.now() + 10_000;
+  while (kicks === 0 && Date.now() < watchEnd) {
+    await sleep(100);
+    if (kicks === 0) {
+      fs.writeFileSync(path.join(dir, 'nudge'), String(Date.now()));
+    }
+  }
+  assert.ok(kicks > 0, 'the watcher kicked while the refresh was still diagnosing');
   openGate();
   await failing2;
   await until('connected via the socket watcher', () => state(w.sync) === 'connected');

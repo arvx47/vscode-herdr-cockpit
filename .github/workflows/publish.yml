@@ -1,4 +1,4 @@
-name: Release
+name: Publish
 
 # Push a tag like v0.1.0 (matching package.json's version) to release. Re-running is safe: an existing
 # GitHub release gets its files replaced, and the Marketplace skips a version it already has.
@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   build:
+    name: Publish VSIX to GitHub
     runs-on: ubuntu-latest
     permissions:
       contents: write # the GitHub release
@@ -51,9 +52,10 @@ jobs:
 
   # VS Code Marketplace, with its Trusted Publishing (no stored token): vsce exchanges GitHub's OIDC token for a
   # Marketplace one that lasts up to 15 minutes. The publisher's policy names this repository, this file
-  # (release.yml) and the `marketplace` environment, so renaming any of them means changing the policy too.
+  # (publish.yml) and the `marketplace` environment, so renaming any of them means changing the policy too.
   # Set up once, see RELEASING.md.
   marketplace:
+    name: Publish to Marketplace
     needs: build
     if: github.repository == 'arvx47/vscode-herdr-workspaces'
     runs-on: ubuntu-latest
