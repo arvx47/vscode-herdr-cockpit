@@ -5,6 +5,10 @@ Versions up to 0.1.2 were published as **Herdr Hub** (`sriharirao.herdr-hub`).
 
 From 0.4.0 this fork is published as **Herdr Workspaces** (`arvx47.herdr-workspaces`), separately from upstream Herdr Cockpit (`sriharirao.herdr-cockpit`, 0.2.x).
 
+## 0.4.13
+
+- **Herdr plugin 0.3.1:** its version now reflects the change in 0.4.12, when it started downloading the extension from the repository's new address. The extension works the same as in 0.4.12.
+
 ## 0.4.12
 
 - **The repository is now `arvx47/vscode-herdr-workspaces`.** Links to the old address still redirect. Install the Herdr plugin with `herdr plugin install arvx47/vscode-herdr-workspaces/plugin`.

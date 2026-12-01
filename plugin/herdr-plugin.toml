@@ -6,7 +6,7 @@
 # Everything is one POSIX shell script (herdr-cockpit.sh): no build step, no runtime to install.
 id = "arvx47.vscode-herdr-workspaces"
 name = "Herdr Workspaces for VS Code"
-version = "0.3.0"
+version = "0.3.1"
 # Tested with herdr 0.9.1 and 0.9.3 (protocol 22), the protocol the Herdr Workspaces extension speaks.
 min_herdr_version = "0.9.1"
 platforms = ["macos", "linux"]
