@@ -22,8 +22,8 @@ repository's `marketplace` environment. No secret is stored anywhere, and no Azu
    the **Application (client) ID** and the **Directory (tenant) ID** from its Overview page.
 2. **Federated credential.** In the app: **Certificates & secrets → Federated credentials → Add credential**.
    Scenario: **GitHub Actions deploying Azure resources**. Organization `arvx47`, repository
-   `vscode-herdr-cockpit`, entity type **Environment**, environment name `marketplace`. Name it `github-marketplace`
-   and **Add**. (Its subject is `repo:arvx47/vscode-herdr-cockpit:environment:marketplace`.)
+   `vscode-herdr-workspaces`, entity type **Environment**, environment name `marketplace`. Name it `github-marketplace`
+   and **Add**. (Its subject is `repo:arvx47/vscode-herdr-workspaces:environment:marketplace`.)
 3. **GitHub environment and variables.** In the repository: **Settings → Environments → New environment**
    `marketplace`. Under **Deployment branches and tags**, choose **Selected branches and tags** and add the
    branch `main` and the tag pattern `v*`, so nothing else can use it. Then **Settings → Secrets and variables

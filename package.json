@@ -2,7 +2,7 @@
   "name": "herdr-workspaces",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.4.11",
+  "version": "0.4.12",
   "publisher": "arvx47",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -12,11 +12,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/arvx47/vscode-herdr-cockpit.git"
+    "url": "https://github.com/arvx47/vscode-herdr-workspaces.git"
   },
-  "homepage": "https://github.com/arvx47/vscode-herdr-cockpit#readme",
+  "homepage": "https://github.com/arvx47/vscode-herdr-workspaces#readme",
   "bugs": {
-    "url": "https://github.com/arvx47/vscode-herdr-cockpit/issues"
+    "url": "https://github.com/arvx47/vscode-herdr-workspaces/issues"
   },
   "engines": {
     "vscode": "^1.90.0"

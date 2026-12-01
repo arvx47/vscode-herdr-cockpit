@@ -20,7 +20,7 @@ set -u
 PLUGIN_ID=arvx47.vscode-herdr-workspaces
 EXT_ID=arvx47.herdr-workspaces
 LINK_VERSION=1
-VSIX_URL=https://github.com/arvx47/vscode-herdr-cockpit/releases/latest/download/herdr-workspaces.vsix
+VSIX_URL=https://github.com/arvx47/vscode-herdr-workspaces/releases/latest/download/herdr-workspaces.vsix
 HERDR=${HERDR_BIN_PATH:-herdr}
 HUB_DIR=${HERDR_COCKPIT_DIR:-$HOME/.herdr-cockpit}
 CONFIG_DIR=${HERDR_PLUGIN_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/herdr/plugins/config/$PLUGIN_ID}

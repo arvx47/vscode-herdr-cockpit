@@ -7,4 +7,4 @@ The companion Herdr plugin works from Herdr's terminal side:
 - **Review changes** of a pane's repository in the editor.
 - **Status**: is the Cockpit window connected, and what's attached.
 
-Install it with `herdr plugin install arvx47/vscode-herdr-cockpit/plugin`. Herdr shows what the plugin will run and asks before installing.
+Install it with `herdr plugin install arvx47/vscode-herdr-workspaces/plugin`. Herdr shows what the plugin will run and asks before installing.

@@ -25,7 +25,7 @@ import { DOWN_TEXT, fileReference } from './notices';
 import { MANAGED_KEY, PLACE_KEY, THIS_WINDOW_KEY, WindowFlow } from '../windows/windowFlow';
 
 /** `herdr plugin install` source of the companion plugin (plugin/ in this repository). */
-const PLUGIN_SOURCE = 'arvx47/vscode-herdr-cockpit/plugin';
+const PLUGIN_SOURCE = 'arvx47/vscode-herdr-workspaces/plugin';
 /** Quote for a POSIX shell. */
 function shellQuote(s: string): string {
   if (/^[\w@%+=:,./-]+$/.test(s)) {

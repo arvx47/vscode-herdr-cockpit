@@ -45,7 +45,7 @@ Herdr Workspaces started as a fork of [Herdr Cockpit](https://github.com/srihari
 
 ## Get started
 
-1. In VS Code, install **Herdr Workspaces** from the Extensions view. In Cursor, Kiro or Positron, download the `.vsix` from [Releases](https://github.com/arvx47/vscode-herdr-cockpit/releases) and run `cursor --install-extension herdr-workspaces.vsix` (or `kiro`, `positron`; `code` works too).
+1. In VS Code, install **Herdr Workspaces** from the Extensions view. In Cursor, Kiro or Positron, download the `.vsix` from [Releases](https://github.com/arvx47/vscode-herdr-workspaces/releases) and run `cursor --install-extension herdr-workspaces.vsix` (or `kiro`, `positron`; `code` works too).
 2. Run Herdr as usual, or click **Start Herdr** in the sidebar.
 3. Run **Herdr Workspaces: Open Cockpit Window**. The Cockpit window's first folder (`~/.herdr-cockpit`) never changes, so switching spaces never restarts your extensions.
 4. Click an agent or shell in a space (or right-click the space and pick **Switch to Space** to open all of its panes).
@@ -59,7 +59,7 @@ The **Get started with Herdr Workspaces** walkthrough covers the same steps (Com
 Working in Herdr's terminal? The companion plugin jumps from Herdr to the editor:
 
 ```bash
-herdr plugin install arvx47/vscode-herdr-cockpit/plugin
+herdr plugin install arvx47/vscode-herdr-workspaces/plugin
 ```
 
 - **Open in editor**: the space and pane you're on, in the Cockpit window.

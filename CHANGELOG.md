@@ -5,6 +5,10 @@ Versions up to 0.1.2 were published as **Herdr Hub** (`sriharirao.herdr-hub`).
 
 From 0.4.0 this fork is published as **Herdr Workspaces** (`arvx47.herdr-workspaces`), separately from upstream Herdr Cockpit (`sriharirao.herdr-cockpit`, 0.2.x).
 
+## 0.4.12
+
+- **The repository is now `arvx47/vscode-herdr-workspaces`.** Links to the old address still redirect. Install the Herdr plugin with `herdr plugin install arvx47/vscode-herdr-workspaces/plugin`.
+
 ## 0.4.11
 
 - **No empty gap in the card of a space without a git repository.** Its folder line, or its name, is followed right away by its agents and shells.
