@@ -94,6 +94,29 @@ function unique(changes: Change[]): Change[] {
 }
 
 /**
+ * Show a space's repository in the Source Control view. A folder outside this window's workspace is opened in the
+ * Git extension first (it isn't listed otherwise); the view then shows its changes like any other repository's.
+ */
+export async function showSourceControl(cwd: string | undefined, label: string) {
+  if (!cwd) {
+    vscode.window.showWarningMessage(`${MESSAGE_PREFIX}: no working directory known for ${label}.`);
+    return;
+  }
+  const git = await gitApi();
+  if (!git) {
+    vscode.window.showErrorMessage(`${MESSAGE_PREFIX}: the built-in Git extension is disabled.`);
+    return;
+  }
+  const uri = vscode.Uri.file(cwd);
+  const repo = git.getRepository(uri) ?? (await git.openRepository?.(uri)) ?? null;
+  if (!repo) {
+    vscode.window.showInformationMessage(`${MESSAGE_PREFIX}: ${cwd} is not inside a git repository.`);
+    return;
+  }
+  await vscode.commands.executeCommand('workbench.view.scm');
+}
+
+/**
  * Review an agent's changes. `worktree`: the space is a linked git worktree, so the review covers the whole
  * branch (since it left the base branch) with a choice to see only what's uncommitted.
  */

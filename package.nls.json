@@ -14,6 +14,7 @@
   "command.askWhereToOpenSpaces": "Ask Where to Open Spaces Again (This Window)",
   "command.attach": "Open Tab",
   "command.reviewChanges": "Review Agent Changes",
+  "command.showSourceControl": "Show in Source Control",
   "command.focusAttention": "Jump to Agent Needing Attention",
   "command.goToPane": "Go to Agent or Shell…",
   "command.promptAgent": "Prompt Agent…",

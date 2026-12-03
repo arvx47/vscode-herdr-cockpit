@@ -2,7 +2,7 @@
   "name": "herdr-workspaces",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.4.13",
+  "version": "0.4.14",
   "publisher": "arvx47",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -130,6 +130,12 @@
         "title": "%command.reviewChanges%",
         "category": "%category%",
         "icon": "$(diff)"
+      },
+      {
+        "command": "herdr.showSourceControl",
+        "title": "%command.showSourceControl%",
+        "category": "%category%",
+        "icon": "$(source-control)"
       },
       {
         "command": "herdr.focusAttention",
@@ -648,6 +654,11 @@
           "command": "herdr.reviewChanges",
           "when": "webviewId == herdr.spaces && webviewSection =~ /^(space|space-mounted|agent)$/",
           "group": "2_review@1"
+        },
+        {
+          "command": "herdr.showSourceControl",
+          "when": "webviewId == herdr.spaces && webviewSection =~ /^(space|space-mounted)$/",
+          "group": "2_review@2"
         },
         {
           "command": "herdr.newTab",

@@ -9,7 +9,7 @@ import { FoldHeading, Icon, IconButton, menuContext, plural, pressable } from '.
 
 type Update = (change: (ui: UiState) => UiState) => void;
 
-/** Branch · last commit · upstream sync (its own badge) · working-tree state, which doubles as the space's Review button. */
+/** Branch · last commit · upstream sync (its own badge) · working-tree state: its counts open the Source Control view, its Review button the diffs. */
 function GitLine({ sp }: { sp: SpaceView }) {
   const commitAt = sp.git?.lastCommit?.at;
   const age = useClock((now) => {
@@ -90,7 +90,7 @@ function GitLine({ sp }: { sp: SpaceView }) {
   if (sp.worktree) {
     reviewTitle = "Review this worktree's branch: its commits and uncommitted changes (merge base ↔ working tree)";
   }
-  // Spoken as one phrase ("Review changes: 1 staged, 2 new"): its parts are separate spans with no spaces between.
+  // Spoken as one phrase ("Review changes: 1 staged, 2 new"): the counts are separate spans with no spaces between.
   const counts: string[] = [];
   if (g.conflicts) {
     counts.push(plural(g.conflicts, 'conflict'));
@@ -108,44 +108,54 @@ function GitLine({ sp }: { sp: SpaceView }) {
     <>
       {branch}
       {sync}
-      <button
-        className="m changes"
-        title={reviewTitle}
-        aria-label={`Review changes: ${counts.join(', ')}`}
-        onClick={(e) => {
-          e.stopPropagation();
-          post('review', { spaceId: sp.id });
-        }}
-      >
-        {!!g.conflicts && (
-          <span className="g-conflict">
-            <Icon name="warning" />
-            {plural(g.conflicts, 'conflict')}
-          </span>
-        )}
-        {!!g.staged && (
-          <span className="g-staged">
-            <Icon name="circle-filled" />
-            {g.staged} staged
-          </span>
-        )}
-        {!!g.modified && (
-          <span className="g-modified">
-            <Icon name="circle-outline" />
-            {g.modified} modified
-          </span>
-        )}
-        {!!g.untracked && (
-          <span className="g-new">
-            <Icon name="add" />
-            {g.untracked} new
-          </span>
-        )}
-        <span className="review">
+      <span className="m changes">
+        <button
+          className="counts"
+          title="Show these changes in the Source Control view"
+          aria-label={`Show in Source Control: ${counts.join(', ')}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            post('sourceControl', { spaceId: sp.id });
+          }}
+        >
+          {!!g.conflicts && (
+            <span className="g-conflict">
+              <Icon name="warning" />
+              {plural(g.conflicts, 'conflict')}
+            </span>
+          )}
+          {!!g.staged && (
+            <span className="g-staged">
+              <Icon name="circle-filled" />
+              {g.staged} staged
+            </span>
+          )}
+          {!!g.modified && (
+            <span className="g-modified">
+              <Icon name="circle-outline" />
+              {g.modified} modified
+            </span>
+          )}
+          {!!g.untracked && (
+            <span className="g-new">
+              <Icon name="add" />
+              {g.untracked} new
+            </span>
+          )}
+        </button>
+        <button
+          className="review"
+          title={reviewTitle}
+          aria-label={`Review changes: ${counts.join(', ')}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            post('review', { spaceId: sp.id });
+          }}
+        >
           <Icon name="diff" />
           Review
-        </span>
-      </button>
+        </button>
+      </span>
     </>
   );
 }

@@ -276,15 +276,21 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
   padding: 1px var(--sp-2);
   border: 1px solid var(--card-border); border-radius: var(--r-sm);
 }
-/* Working-tree state doubles as the Review button. */
+/* Working-tree state: one badge with two buttons, the counts (Source Control view) and Review (diffs). */
 .space-meta .changes {
-  display: inline-flex; align-items: center; gap: var(--sp-4);
-  padding: 1px var(--sp-2) 1px var(--sp-3); margin-left: -2px;
+  display: inline-flex; align-items: stretch; margin-left: -2px;
   border: 1px solid var(--card-border); border-radius: var(--r-sm);
-  background: transparent; cursor: pointer;
 }
-.space-meta .changes:hover { background: var(--hover); border-color: color-mix(in srgb, var(--fg) var(--mix-5), transparent); }
-.space-meta .changes > span { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.space-meta .changes > button {
+  display: inline-flex; align-items: center; gap: var(--sp-4);
+  padding: 1px var(--sp-2) 1px var(--sp-3);
+  border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer;
+}
+.space-meta .changes > button:hover { background: var(--hover); }
+.space-meta .changes > .counts { border-radius: var(--r-sm) 0 0 var(--r-sm); }
+.space-meta .changes > .review { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.space-meta .changes:hover { border-color: color-mix(in srgb, var(--fg) var(--mix-5), transparent); }
+.space-meta .changes > button > span { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .space-meta .changes .codicon { font-size: var(--ic-xs); }
 .g-conflict { color: var(--vscode-gitDecoration-conflictingResourceForeground, var(--st-failed)); font-weight: 600; }
 /* Staged, modified and new in the text color, their icons muted: the theme's git colors are green and orange, a
@@ -294,8 +300,9 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 .g-staged .codicon, .g-modified .codicon, .g-new .codicon { color: var(--muted); }
 /* Staged is a filled circle, modified a hollow one (Spaces.tsx), now that color no longer tells them apart. */
 .space-meta .changes .review {
+  gap: var(--sp-1);
   color: var(--vscode-textLink-foreground);
-  padding-left: var(--sp-3); border-left: 1px solid var(--card-border);
+  border-left: 1px solid var(--card-border);
 }
 .space-meta .changes .review .codicon { font-size: var(--ic-md); }
 
@@ -607,7 +614,7 @@ body.vscode-high-contrast .icon-btn:hover,
 body.vscode-high-contrast .open-btn:hover,
 body.vscode-high-contrast .btn:hover,
 body.vscode-high-contrast button.stat:hover,
-body.vscode-high-contrast .space-meta .changes:hover {
+body.vscode-high-contrast .space-meta .changes > button:hover {
   outline: 1px dashed var(--vscode-contrastActiveBorder, var(--focus));
   outline-offset: -1px;
 }

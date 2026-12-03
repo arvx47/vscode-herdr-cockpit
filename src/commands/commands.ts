@@ -63,6 +63,8 @@ export interface CommandDeps {
   pollUsage(): Promise<void>;
   updateWhereSet(key: string, value: unknown): Thenable<void>;
   review(space: Space, pane?: Pane): Promise<unknown>;
+  /** The space's repository in the Source Control view. */
+  sourceControl(space: Space): Promise<unknown>;
   /** This window's own folders (not the Cockpit's, nor the ones we mount). */
   ownFolders(): readonly vscode.WorkspaceFolder[];
   agentIcon(kind?: string): vscode.Uri | { light: vscode.Uri; dark: vscode.Uri } | undefined;
@@ -409,6 +411,12 @@ export class Commands {
         if (hit) return d.review(hit.space, hit.pane);
         const sp = await spaceFrom(t);
         if (sp) await d.review(sp);
+      }),
+      vscode.commands.registerCommand('herdr.showSourceControl', async (t?: Target) => {
+        const sp = await spaceFrom(t);
+        if (sp) {
+          await d.sourceControl(sp);
+        }
       }),
       // The ⋯ menu shows the one that changes something, so its label says what clicking does.
       vscode.commands.registerCommand('herdr.separateShells', () => d.updateWhereSet('separateAgentsAndShells', true)),

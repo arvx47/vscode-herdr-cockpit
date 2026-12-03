@@ -22,7 +22,7 @@ import { findFileRefs } from './terminal/termLinks';
 import { binaryFound, diagnose, herdrEnv, resolveBinary, startServer } from './drivers/herdr/connection';
 import { claimant, hubDir, labelWriter, readTabLabels, type TabLabelRecord, writeTabLabels, hubOpen, hubWorkspaceFile, legacyHubWorkspaceFile, OfferHubSetting, readClaim, removeClaim, windowKey, writeClaim, shouldOfferHub, normPath } from './windows/hubFiles';
 import { HERDR_PROTOCOL } from './drivers/herdr/herdrTypes';
-import { reviewChanges } from './commands/review';
+import { reviewChanges, showSourceControl } from './commands/review';
 import { TabRestore } from './terminal/tabRestore';
 import { HUB_TAB_DESCRIPTION, Links, PLATFORM_KEY } from './windows/links';
 import { CockpitFiles } from './windows/cockpitFiles';
@@ -49,6 +49,7 @@ const PANEL_COMMANDS: Record<string, string> = {
   switch: 'herdr.switchSpace',
   attach: 'herdr.attach',
   review: 'herdr.reviewChanges',
+  sourceControl: 'herdr.showSourceControl',
   attention: 'herdr.focusAttention',
   openSettings: 'herdr.openSettings',
   openHelp: 'herdr.openHelp',
@@ -1523,6 +1524,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     pollUsage,
     updateWhereSet,
     review,
+    sourceControl: (space: Space) => showSourceControl(space.cwd, space.label),
     ownFolders,
     agentIcon,
     claudeAccounts: () => claudeAccounts(),
