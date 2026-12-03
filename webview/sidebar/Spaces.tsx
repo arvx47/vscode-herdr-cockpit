@@ -4,10 +4,13 @@ import { memo, useEffect, useRef, type KeyboardEvent, type ReactNode } from 'rea
 import type { PaneView, SpaceView, ViewState } from '../../src/sidebar/viewState';
 import { ago } from '../../src/util/format';
 import { post, postReorder, postShownSpaces, postSpaceOrder, useClock, type UiState } from './host';
-import { AgentRow, keepFocus, type Reorder, shellState, ShellRow, useDragMove } from './Rows';
+import { AgentRow, FOCUS_SPOKEN, HerdrFocus, keepFocus, reviewKey, type Reorder, shellState, ShellRow, useDragMove } from './Rows';
 import { FoldHeading, Icon, IconButton, menuContext, plural, pressable } from './ui';
 
 type Update = (change: (ui: UiState) => UiState) => void;
+
+/** A folded card's mark for an agent that needs you: the same icons as the counters and pills. */
+const DOT_ICON: Record<string, string> = { blocked: 'warning', done: 'pass-filled' };
 
 /** Branch · last commit · upstream sync (its own badge) · working-tree state: its counts open the Source Control view, its Review button the diffs. */
 function GitLine({ sp }: { sp: SpaceView }) {
@@ -36,16 +39,17 @@ function GitLine({ sp }: { sp: SpaceView }) {
     <span className="m branch" title={`${worktree}Branch ${g.branch}\n${last}`}>
       <Icon name={branchIcon} />
       <span className="bn">{g.branch || '?'}</span>
-      {g.lastCommit && <span className="age">{age} ago</span>}
+      {g.lastCommit && <span className="age">{`${age} ago`}</span>}
     </span>
   );
   let sync: ReactNode = null;
   if (g.detached) {
     sync = null;
   } else if (!g.upstream) {
-    // Just the icon (in its badge): most local branches have no upstream, and the words on every card were noise.
+    // Just the icon, without a badge's border: most local branches have no upstream, so it shows on most cards, and
+    // the words (then the boxed icon) on every card were noise.
     sync = (
-      <span className="m muted badge" role="img" aria-label="No upstream" title="No upstream: this branch doesn't track a remote branch (never pushed, or pushed without -u)">
+      <span className="m muted no-upstream" role="img" aria-label="No upstream" title="No upstream: this branch doesn't track a remote branch (never pushed, or pushed without -u)">
         <Icon name="cloud-upload" />
       </span>
     );
@@ -314,7 +318,7 @@ function FolderLine({ sp }: { sp: SpaceView }) {
     return (
       <div className="space-folder" title={title}>
         <Icon name={icon} />
-        <span className="folder-path">{f.text}</span>
+        <FolderPath text={f.text} />
       </div>
     );
   }
@@ -324,7 +328,7 @@ function FolderLine({ sp }: { sp: SpaceView }) {
       <div className="space-folder worktree" title={title}>
         <div className="folder-row">
           <Icon name="folder" />
-          <span className="folder-path">{f.text}</span>
+          <FolderPath text={f.text} />
         </div>
         <div className="folder-row">
           <Icon name={icon} />
@@ -336,8 +340,64 @@ function FolderLine({ sp }: { sp: SpaceView }) {
   return (
     <div className="space-folder" title={title}>
       <Icon name={icon} />
-      <span className="folder-path">{f.text}</span>
+      <FolderPath text={f.text} />
     </div>
+  );
+}
+
+/**
+ * A folder path that, when it doesn't fit, loses its start rather than its end (the end names the folder): the box
+ * runs right to left (panel.css), and the path inside it stays left to right.
+ */
+function FolderPath({ text }: { text: string }) {
+  return (
+    <span className="folder-path">
+      <bdi>{text}</bdi>
+    </span>
+  );
+}
+
+/**
+ * What a folded section hides that needs you: its blocked and done agents, as the counters show them, so folding
+ * Other windows or Other spaces never hides an agent waiting on you.
+ */
+function FoldNeeds({ spaces }: { spaces: SpaceView[] }) {
+  let blocked = 0;
+  let done = 0;
+  for (const sp of spaces) {
+    for (const a of sp.agents) {
+      if (a.status === 'blocked') {
+        blocked++;
+      } else if (a.status === 'done') {
+        done++;
+      }
+    }
+  }
+  if (!blocked && !done) {
+    return null;
+  }
+  const said: string[] = [];
+  if (blocked) {
+    said.push(`${blocked} blocked`);
+  }
+  if (done) {
+    said.push(`${done} done`);
+  }
+  return (
+    <span className="fold-needs" title={`Folded here: ${said.join(', ')}`} role="img" aria-label={said.join(', ')}>
+      {blocked > 0 && (
+        <span className="st-blocked">
+          <Icon name="warning" />
+          {blocked}
+        </span>
+      )}
+      {done > 0 && (
+        <span className="st-done">
+          <Icon name="pass-filled" />
+          {done}
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -387,6 +447,9 @@ function SpaceCardView({ sp, ui, update, worktrees, reorder, spacesReordered }: 
     } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();
       setOpen(e.key === 'ArrowRight');
+    } else if (!!sp.git?.changes && reviewKey(e)) {
+      e.preventDefault();
+      post('review', { spaceId: sp.id });
     }
   };
   let title = sp.label;
@@ -399,6 +462,9 @@ function SpaceCardView({ sp, ui, update, worktrees, reorder, spacesReordered }: 
   }
   if (reorder) {
     title += ' Drag it, or Alt+Up/Down, to move it.';
+  }
+  if (sp.git?.changes) {
+    title += ' R reviews its changes.';
   }
   let section = 'space';
   if (sp.mounted) {
@@ -417,6 +483,9 @@ function SpaceCardView({ sp, ui, update, worktrees, reorder, spacesReordered }: 
   let spoken = sp.label;
   if (counts.size) {
     spoken += `, ${[...counts].map(([st, n]) => `${n} ${st}`).join(', ')}`;
+  }
+  if (sp.focused) {
+    spoken += FOCUS_SPOKEN;
   }
   const openSpace = () => {
     setOpen(true);
@@ -438,10 +507,21 @@ function SpaceCardView({ sp, ui, update, worktrees, reorder, spacesReordered }: 
         <span className="space-name" aria-label={spoken} {...pressable(() => setOpen(!open), { expanded: open, onKey })}>
           {sp.label}
         </span>
+        {sp.focused && <HerdrFocus />}
         <span className="dots" aria-hidden="true">
-          {sp.agents.map((a) => (
-            <span key={a.id} className={`dot st-${a.status ?? 'unknown'}`} title={`${a.name}: ${a.status}`} />
-          ))}
+          {sp.agents.map((a) => {
+            const st = a.status ?? 'unknown';
+            // Blocked and done get the counters' icons, so they don't differ by color alone (orange and green look
+            // alike to many color-blind people); the other states stay dots.
+            if (DOT_ICON[st]) {
+              return (
+                <span key={a.id} className={`dot-icon st-${st}`} title={`${a.name}: ${st}`}>
+                  <Icon name={DOT_ICON[st]} />
+                </span>
+              );
+            }
+            return <span key={a.id} className={`dot st-${st}`} title={`${a.name}: ${st}`} />;
+          })}
         </span>
         <IconButton icon="add" className="card-btn" title={`New tab in ${sp.label}: a shell or an agent`} onClick={() => post('newTab', { spaceId: sp.id })} />
         {repo && (
@@ -651,6 +731,7 @@ export function SpacesSection({ state, ui, update }: { state: ViewState; ui: UiS
             onToggle={() => update((u) => ({ ...u, elsewhereOpen: !elsewhereOpen }))}
           >
             Other windows <span className="count">{elsewhere.length}</span>
+            {!elsewhereOpen && <FoldNeeds spaces={elsewhere} />}
           </FoldHeading>
         )}
         {elsewhereOpen && cards('elsewhere', elsewhere)}
@@ -663,6 +744,7 @@ export function SpacesSection({ state, ui, update }: { state: ViewState; ui: UiS
             onToggle={() => update((u) => ({ ...u, othersOpen: !othersOpen }))}
           >
             Other spaces <span className="count">{others.length}</span>
+            {!othersOpen && <FoldNeeds spaces={others} />}
           </FoldHeading>
         )}
         {othersOpen && cards('others', others)}
@@ -688,8 +770,11 @@ export function SpacesSection({ state, ui, update }: { state: ViewState; ui: UiS
   }
   return (
     <>
-      <div className="section-label" role="heading" aria-level={2}>
-        Spaces
+      {/* The heading is the word alone: a button inside a heading is read as part of its name. */}
+      <div className="section-label">
+        <span role="heading" aria-level={2}>
+          Spaces
+        </span>
         <button className="icon-btn label-btn" title="New space: in a folder, or on a git worktree (new, or one that has no space)" aria-label="New space" onClick={() => post('newSpace')}>
           <Icon name="add" />
         </button>

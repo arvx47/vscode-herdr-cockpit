@@ -10,7 +10,9 @@
   --st-failed: var(--vscode-charts-red);
   --st-running: var(--vscode-charts-blue);
   --fg: var(--vscode-foreground);
-  --muted: var(--vscode-descriptionForeground);
+  /* The theme's description color, a step toward the text color: on a card's tint it was 4.3:1 in Light Modern,
+     under the 4.5:1 small text needs. Framed rows lift it more (below). */
+  --muted: color-mix(in srgb, var(--vscode-descriptionForeground) 80%, var(--fg));
   --focus: var(--vscode-focusBorder);
 
   /* Spacing: paddings, margins and gaps. */
@@ -35,6 +37,10 @@
   --mix-5: 30%;
   --mix-6: 45%;
   --mix-7: 65%;
+  /* Status words (pills, counters, a plan's percent): the status color mixed this much into the text color. The
+     plain status colors (the theme's chart colors) on a tint of themselves were 2 to 3.5:1 in light themes; mixed
+     toward the text they stay recognizably that color and read at 4.5:1, in dark themes too. */
+  --mix-text: 50%;
   /* Icon sizes, in rem like the text, so icons grow with the editor's font size: 10, 11, 12, 13, 14 and 15px at the
      usual 13px. */
   --ic-xs: .7692rem;
@@ -43,9 +49,9 @@
   --ic-lg: 1rem;
   --ic-xl: 1.0769rem;
   --ic-2xl: 1.1538rem;
-  /* Text sizes: tiny (pills, chips), small (labels, meta), body (rows), and headings. In rem of the editor's own
-     font size (html, below): 10.5px, 11px, 12px, 13px and 14px at the usual 13px, and they grow with it. */
-  --fs-xs: .8077rem;
+  /* Text sizes: small (pills, chips, labels, meta), body (rows), and headings. In rem of the editor's own font size
+     (html, below): 11px, 12px, 13px and 14px at the usual 13px, and they grow with it. Nothing people read is
+     smaller than 11px (a 10.5px step for pills and times was dropped). */
   --fs-sm: .8462rem;
   --fs-md: .9231rem;
   --fs-lg: 1rem;
@@ -67,8 +73,9 @@
   --indent: calc(var(--sp-3) + var(--chev) + var(--sp-3));
 }
 /* scroll-padding-top: a row brought into view (arrow keys, Tab, the tab you're in) stops below the sticky counters
-   bar (.top) instead of under it. */
-html { font-size: var(--vscode-font-size, 13px); scroll-padding-top: 44px; }
+   bar (.top) instead of under it. --top-h is the bar's height, kept by App.tsx useTopHeight (it grows with the
+   Waiting line). */
+html { font-size: var(--vscode-font-size, 13px); scroll-padding-top: var(--top-h, 44px); }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
@@ -103,7 +110,8 @@ button:focus-visible, [role="button"]:focus-visible, [tabindex]:focus-visible {
 .st-idle { --c: var(--st-idle); }
 .st-unknown { --c: var(--st-unknown); }
 .sh-running { --c: var(--st-running); }
-.sh-live { --c: var(--st-done); }
+/* Neutral, with a pulse icon (Rows.tsx): green is a done agent's, the one color that says "come look". */
+.sh-live { --c: var(--st-unknown); }
 .sh-prompt, .sh-unknown { --c: var(--st-unknown); }
 .sh-failed { --c: var(--st-failed); }
 
@@ -124,17 +132,35 @@ button:focus-visible, [role="button"]:focus-visible, [tabindex]:focus-visible {
   display: inline-flex; align-items: center; gap: var(--sp-2);
   padding: var(--sp-1) var(--sp-4) var(--sp-1) var(--sp-3); border-radius: var(--r-pill); border: 0;
   font-size: var(--fs-sm); font-weight: 600;
-  color: var(--c);
+  color: color-mix(in srgb, var(--c) var(--mix-text), var(--fg));
   background: color-mix(in srgb, var(--c) var(--mix-3), transparent);
   white-space: nowrap;
 }
-/* Blocked and done jump to their agents: a chevron says so, where working and idle are only counts. */
+/* A narrow sidebar: icon and number only, so the counters stay on one line (the word is in the tooltip and for
+   screen readers). */
+.top { container-type: inline-size; }
+@container (max-width: 250px) {
+  .stat .w { display: none; }
+}
+/* Blocked, done and working jump to their agents: a chevron says so, where idle is only a count. */
 button.stat { cursor: pointer; }
 button.stat, .stat.jump { padding-right: var(--sp-2); }
 button.stat:hover { background: color-mix(in srgb, var(--c) var(--mix-4), transparent); }
 button.stat .codicon-chevron-right, .stat.jump .codicon-chevron-right { font-size: var(--ic-sm); margin-left: -2px; opacity: .7; }
 button.stat:hover .codicon-chevron-right { opacity: 1; }
 .stat .n { font-variant-numeric: tabular-nums; }
+/* The first blocked agent and its question, under the counters when Needs you shows nothing (App.tsx Waiting). */
+.waiting {
+  flex-basis: 100%; min-width: 0;
+  display: flex; align-items: center; gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-3); border: 1px solid color-mix(in srgb, var(--c) var(--mix-5), transparent);
+  border-radius: var(--r-sm); background: transparent; color: var(--fg); font: inherit; font-size: var(--fs-sm);
+  text-align: left; cursor: pointer;
+}
+.waiting:hover { background: color-mix(in srgb, var(--c) var(--mix-2), transparent); }
+.waiting .codicon { flex: none; font-size: var(--ic-sm); color: color-mix(in srgb, var(--c) var(--mix-text), var(--fg)); }
+.waiting .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.waiting .more { flex: none; color: var(--muted); }
 .stat.quiet { color: var(--muted); background: transparent; font-weight: 400; padding-left: 0; }
 .icon-btn {
   display: inline-grid; place-items: center;
@@ -177,12 +203,12 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
   opacity: .9;
 }
 .space.st-idle::before, .space.st-unknown::before, .space.st-none::before { opacity: 0; }
-/* Herdr's own focus (the space and the pane focused in the Herdr app): a small filled dot after the name, in the
-   muted text color. Not blue: blue is a working agent's color. A hollow ring read like a stray letter "o". */
-.row.herdr-focused .name::after, .space.herdr-focused > .space-head .space-name::after {
-  content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 0 2px var(--sp-3);
-  border-radius: 50%; background: var(--muted); vertical-align: middle;
-}
+/* Herdr's own focus (the space and the pane focused in the Herdr app): a small eye after the name, in the muted
+   text color (Rows.tsx HerdrFocus). Not blue: blue is a working agent's color. A dot read like VS Code's unsaved
+   changes, a hollow ring like a stray letter "o". The name only takes the room it needs, so the eye sits right
+   after it, and what follows is pushed to the end of the line. */
+.herdr-focus { flex: none; display: inline-flex; color: var(--muted); }
+.herdr-focus .codicon { font-size: var(--ic-sm); }
 /* Dragging a card to reorder its section: the card fades, a line shows where it would land. A shadow, not a
    pseudo-element: the card clips what overflows it, and ::before is the status bar. */
 .space.dragging { opacity: .45; user-select: none; }
@@ -193,6 +219,9 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
   border-left: 1px solid var(--vscode-tree-indentGuidesStroke, var(--card-border));
 }
 .space-children .space { margin: var(--sp-2) 0 0; }
+/* High contrast themes draw indent guides in a strong color (blue in some), which read as a working agent: dashed,
+   in the theme's border color. */
+body.vscode-high-contrast .space-children { border-left: 1px dashed var(--vscode-contrastBorder, var(--card-border)); }
 .space.drop-before { box-shadow: 0 -3px 0 -1px var(--focus); }
 .space.drop-after { box-shadow: 0 3px 0 -1px var(--focus); }
 
@@ -219,11 +248,13 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 .group .chev, .others-label .chev, .usage-label .chev { width: 16px; height: 16px; }
 .others-label .chev, .usage-label .chev { margin-left: -3px; }
 .space-name {
-  flex: 1; min-width: 0;
+  flex: 0 1 auto; min-width: 0;
   font-weight: 600; font-size: var(--fs-lg);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.dots { display: inline-flex; gap: var(--sp-1); flex: none; }
+.dots { display: inline-flex; gap: var(--sp-1); flex: none; margin-left: auto; }
+/* Open, the dots hide: the card's first button takes the end of the line instead. */
+.space.open > .space-head > button:first-of-type { margin-left: auto; }
 .open-btn {
   flex: none; margin-left: var(--sp-1); padding: 1px var(--sp-4); border: 0; border-radius: var(--r-sm); cursor: pointer;
   font-size: var(--fs-sm); line-height: 16px;
@@ -231,6 +262,10 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 }
 .open-btn:hover { background: var(--vscode-button-secondaryHoverBackground); }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.dot-icon { display: inline-flex; color: color-mix(in srgb, var(--c) var(--mix-text), var(--fg)); }
+/* 12px: at 10px the done icon's check vanished and it read as a dot again. */
+.dot-icon .codicon { font-size: var(--ic-md); }
+.dots { align-items: center; }
 .space.open .dots { display: none; }
 
 /* A card's two lines under its name (folder, git) share one size: small, with the folder's path in the editor
@@ -249,7 +284,10 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 /* A worktree: the folder with a folder icon, then "Worktree of app" with its icon, the icons one above the other. */
 .space-folder.worktree { flex-direction: column; align-items: stretch; gap: 1px; }
 .space-folder.worktree .folder-row { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
-.space-folder .folder-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: var(--fs-xs); }
+.space-folder .folder-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: var(--fs-sm); }
+/* Too long, the path loses its start, not the folder's name at its end: the box runs right to left, the path in it
+   (a bdi, Spaces.tsx FolderPath) left to right. */
+.space-folder .folder-path { direction: rtl; text-align: left; }
 /* A card's actions (New tab, New worktree) on its name line, always shown. 24px to click, laid out as 18x14
    (negative margins), so the header keeps its height and spacing. */
 .space-head .card-btn { flex: none; width: 24px; height: 24px; margin: -5px -3px; border-radius: var(--r-sm); }
@@ -267,30 +305,31 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 .space-meta .branch .bn { overflow: hidden; text-overflow: ellipsis; opacity: .9; }
 .space-meta .branch .age { margin-left: var(--sp-2); color: var(--muted); }
 .space-meta .muted { color: var(--muted); }
+/* Shows on most cards (most local branches track nothing): faint, so it's there when you look for it and not
+   noise on every card. Full strength on the card's hover. */
+.space-meta .no-upstream { opacity: .7; }
+.space:hover .space-meta .no-upstream { opacity: 1; }
 /* Commits ahead/behind: the text color, not the link blue (it isn't a link). */
 .space-meta .sync { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
-.space-meta .clean { color: var(--vscode-gitDecoration-addedResourceForeground, var(--st-done)); }
+/* Muted with its check icon: green is a done agent's color. */
+.space-meta .clean { color: var(--muted); }
 /* Upstream sync (not pushed / ahead and behind / synced): a badge of its own beside the Review one, the same
    shape but not a button. */
 .space-meta .badge {
   padding: 1px var(--sp-2);
   border: 1px solid var(--card-border); border-radius: var(--r-sm);
 }
-/* Working-tree state: one badge with two buttons, the counts (Source Control view) and Review (diffs). */
-.space-meta .changes {
-  display: inline-flex; align-items: stretch; margin-left: -2px;
-  border: 1px solid var(--card-border); border-radius: var(--r-sm);
-}
-.space-meta .changes > button {
+/* Working-tree state: two buttons, each its own badge with a gap between, so they don't read as one control: the
+   counts (Source Control view) and Review (diffs). */
+.space-meta .changes { display: inline-flex; align-items: stretch; gap: var(--sp-2); margin-left: -2px; }
+.space-meta .changes > button, .space-meta .changes > .counts, .space-meta .changes > .review {
   display: inline-flex; align-items: center; gap: var(--sp-4);
-  padding: 1px var(--sp-2) 1px var(--sp-3);
-  border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer;
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+  border: 1px solid var(--card-border); border-radius: var(--r-sm);
+  background: transparent; color: inherit; font: inherit; cursor: pointer;
 }
-.space-meta .changes > button:hover { background: var(--hover); }
-.space-meta .changes > .counts { border-radius: var(--r-sm) 0 0 var(--r-sm); }
-.space-meta .changes > .review { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
-.space-meta .changes:hover { border-color: color-mix(in srgb, var(--fg) var(--mix-5), transparent); }
-.space-meta .changes > button > span { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.space-meta .changes > button:hover { background: var(--hover); border-color: color-mix(in srgb, var(--fg) var(--mix-5), transparent); }
+.space-meta .changes > * > span { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .space-meta .changes .codicon { font-size: var(--ic-xs); }
 .g-conflict { color: var(--vscode-gitDecoration-conflictingResourceForeground, var(--st-failed)); font-weight: 600; }
 /* Staged, modified and new in the text color, their icons muted: the theme's git colors are green and orange, a
@@ -302,7 +341,6 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 .space-meta .changes .review {
   gap: var(--sp-1);
   color: var(--vscode-textLink-foreground);
-  border-left: 1px solid var(--card-border);
 }
 .space-meta .changes .review .codicon { font-size: var(--ic-md); }
 
@@ -310,10 +348,11 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 .space:not(.open) .space-body { display: none; }
 .empty-note { padding: var(--sp-2) var(--sp-4) var(--sp-3) calc(var(--indent) - var(--sp-3)); font-size: var(--fs-md); color: var(--muted); font-style: italic; }
 
-/* hover-revealed actions */
-.actions { display: none; gap: 1px; flex: none; }
-.row:hover .actions, .row:focus-within .actions { display: inline-flex; }
-.actions .icon-btn { width: 22px; height: 22px; }
+/* A row's actions (an agent's Review): always shown when there's something to review (Rows.tsx shows it only when
+   PaneView.reviewable), dimmed at rest like the details chevron. */
+.actions { display: inline-flex; gap: 1px; flex: none; }
+.actions .icon-btn { width: 24px; height: 24px; margin: -1px; opacity: .8; }
+.row:hover .actions .icon-btn, .actions .icon-btn:focus-visible { opacity: 1; }
 
 /* ---------- rows (agents and shells) ---------- */
 .row {
@@ -359,7 +398,7 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
   border: 1px solid var(--tile-border);
 }
 .avatar .codicon { font-size: var(--ic-2xl); }
-/* Known agents show their logo; status stays on the ring, corner dot and pill. */
+/* Known agents show their logo; status stays on the frame and pill. */
 .avatar.logo {
   color: var(--fg);
   --tile-bg: var(--fill);
@@ -372,26 +411,58 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 
 .main { min-width: 0; }
 .line1 { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+/* A row's name takes the room it needs (the eye of Herdr's focus and the agent badge follow it); the pill sits at the
+   end. */
+.row .name { flex: 0 1 auto; }
+/* A shell's pill has no icon to fall back on, so in a narrow row it gives up its room three times faster than the
+   name and cuts its word ("at pro…"), rather than the name being cut while "at prompt" stays whole. */
+.row.shell .line1 > .state { flex: 0 3 auto; min-width: 0; overflow: hidden; }
+.row.shell .state .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .line1 > .state { margin-left: auto; }
 .name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Which agent a session-named row is ("Claude (work)"): a grey badge after the name, given up to half the line before it shortens. */
 .agent-name {
   flex: 0 1 auto; max-width: 50%; min-width: 0;
-  font-size: var(--fs-xs); padding: 0 var(--sp-3); border-radius: var(--r-sm); line-height: 17px;
+  font-size: var(--fs-sm); padding: 0 var(--sp-3); border-radius: var(--r-sm); line-height: 17px;
   color: var(--muted);
   background: var(--fill);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .state {
   flex: none; display: inline-flex; align-items: center; gap: var(--sp-2);
-  font-size: var(--fs-xs); font-weight: 600;
+  font-size: var(--fs-sm); font-weight: 600;
   padding: 1px var(--sp-3); border-radius: var(--r-pill);
-  color: var(--c);
+  color: color-mix(in srgb, var(--c) var(--mix-text), var(--fg));
   background: color-mix(in srgb, var(--c) var(--mix-3), transparent);
   white-space: nowrap;
 }
-.state .t { font-weight: 400; opacity: .85; font-variant-numeric: tabular-nums; }
+.state .t { font-weight: 400; font-variant-numeric: tabular-nums; }
+/* In a framed row (already tinted in its status color) the pill is outlined instead of tinted a second time, which
+   made its words the hardest to read on the screen. No background color: the view can be in the side bar or the
+   panel, and a webview can't tell which. The border takes the place of the vertical padding, so the pill keeps its
+   size. */
+.row.framed .state, .attention .row .state {
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--c) var(--mix-5), transparent);
+  padding: 0 calc(var(--sp-3) - 1px);
+}
+/* A narrow row keeps the agent's name readable: first the pill's time and the agent badge go, then the pill's word
+   when its icon says the state (blocked, done, working). Both are in the pill's tooltip. */
+.row .main { container-type: inline-size; }
+@container (max-width: 190px) {
+  .state .t, .agent-name { display: none; }
+}
+@container (max-width: 150px) {
+  .state.iconic .label { display: none; }
+}
 .state .codicon { font-size: var(--ic-sm); }
 .sub { margin-top: 1px; font-size: var(--fs-md); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* What a blocked agent asks you (PaneView.question): up to three lines, in the text color, since it's what you
+   decide on. */
+.sub.ask {
+  white-space: normal; color: var(--fg);
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+}
 /* The row's chosen description (herdr.agentDescription: Claude Haiku's summary, or your last message): one line,
    then the same text in full when the row is open, in the dark box of the screen's lines (.term), wrapped since
    it's a sentence. A summary has a sparkle and its age. */
@@ -408,7 +479,7 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
   font-size: var(--fs-sm); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .cwd .codicon { font-size: var(--ic-sm); flex: none; }
-/* right column: hover actions + the details chevron */
+/* right column: the row's actions + the details chevron */
 .side { display: flex; align-items: center; gap: 1px; margin-top: -1px; }
 /* 24px to click, laid out as 20px (negative margins), so the column keeps its width. Dimmed at rest, but not
    below what an icon needs to stay readable. */
@@ -419,7 +490,7 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 .chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
 .chip {
   display: inline-flex; align-items: center; gap: var(--sp-1);
-  font-size: var(--fs-xs); padding: 0 var(--sp-3); border-radius: var(--r-sm); line-height: 17px;
+  font-size: var(--fs-sm); padding: 0 var(--sp-3); border-radius: var(--r-sm); line-height: 17px;
   color: var(--muted);
   background: var(--fill);
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -450,34 +521,41 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 .sh-failed .term { color: var(--st-failed); }
 
 /* attention cards reuse rows, framed; so does an agent in its space that's working, or blocked or done when
-   Needs you is off (PaneView.framed): the whole row tinted in its status color, with a border in it. */
+   Needs you is off (PaneView.framed): a border in its status color and a fill. A working agent's fill is faint (4%):
+   several of them used to outweigh one blocked agent at a glance. */
 .attention { padding: 0 var(--sp-4); }
 .attention .row, .row.framed {
-  background: color-mix(in srgb, var(--c) var(--mix-3), transparent);
+  background: color-mix(in srgb, var(--c) var(--mix-1), transparent);
   border: 1px solid color-mix(in srgb, var(--c) var(--mix-5), transparent);
 }
 .attention .row { margin-top: var(--sp-3); }
-.attention .row:hover, .row.framed:hover { background: color-mix(in srgb, var(--c) var(--mix-4), transparent); }
-/* Waiting on you (blocked) or finished (done): one step stronger than a working agent's, so they stand out from it
-   without the frame being the first thing you see (their pill's icon and the flash do the rest). */
+.attention .row:hover, .row.framed:hover { background: color-mix(in srgb, var(--c) var(--mix-2), transparent); }
+/* Waiting on you (blocked) or finished (done): much stronger than a working agent's fill (22% against 4%), and a stronger border, so they
+   stand out from it without the frame being the first thing you see (their pill's icon and the flash do the rest).
+   No other row fills this strongly, the tab you're in included: fill strength means urgency. */
 .attention .row.st-blocked, .attention .row.st-done, .row.framed.st-blocked, .row.framed.st-done {
+  background: color-mix(in srgb, var(--c) var(--mix-4), transparent);
   border-color: color-mix(in srgb, var(--c) var(--mix-6), transparent);
 }
+.attention .row.st-blocked:hover, .attention .row.st-done:hover, .row.framed.st-blocked:hover, .row.framed.st-done:hover {
+  background: color-mix(in srgb, var(--c) var(--mix-5), transparent);
+}
 .attention .where { font-size: var(--fs-sm); color: var(--muted); }
+/* On a framed row's status tint the grey second line lost contrast (3.7:1 in light themes): closer to the text. */
+.row.framed .sub, .attention .row .sub, .attention .where { color: color-mix(in srgb, var(--vscode-descriptionForeground) 55%, var(--fg)); }
 
 /* The Herdr tab you're in: its border in the text color (--sel, half strength; it reads against every status color,
-   where the theme's blue focus color would vanish on a working agent) and a stronger fill: the status color for a
-   framed row, a neutral one for any other. 1px like every other line here: the fill does most of the work. The one
-   you were in last: a faint border only, its fill as any row's. */
+   where the theme's blue focus color would vanish on a working agent). A framed row keeps its status fill, so the
+   working agent you're in never outshines a blocked one; any other row gets a faint neutral fill, weaker than a
+   blocked row's. The one you were in last: a faint border only, its fill as any row's. */
 .row.active-now, .row.active-now:hover {
-  background: color-mix(in srgb, var(--fg) var(--mix-3), transparent);
+  background: color-mix(in srgb, var(--fg) var(--mix-2), transparent);
   border-color: var(--sel);
 }
-.row.framed.active-now, .row.framed.active-now:hover,
-.attention .row.active-now, .attention .row.active-now:hover {
-  background: color-mix(in srgb, var(--c) var(--mix-5), transparent);
-  border-color: var(--sel);
-}
+.row.framed.active-now, .attention .row.active-now { background: color-mix(in srgb, var(--c) var(--mix-2), transparent); border-color: var(--sel); }
+.row.framed.active-now:hover, .attention .row.active-now:hover { background: color-mix(in srgb, var(--c) var(--mix-3), transparent); }
+.row.framed.active-now.st-blocked, .row.framed.active-now.st-done,
+.attention .row.active-now.st-blocked, .attention .row.active-now.st-done { background: color-mix(in srgb, var(--c) var(--mix-4), transparent); }
 .row.active-recent { border-color: color-mix(in srgb, var(--fg) var(--mix-4), transparent); }
 .row.framed.active-recent, .attention .row.active-recent { border-color: color-mix(in srgb, var(--fg) var(--mix-5), var(--c)); }
 
@@ -497,7 +575,7 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 }
 .group:hover { background: var(--hover); color: var(--fg); }
 .group .sum { margin-left: auto; display: inline-flex; gap: var(--sp-2); font-weight: 600; font-variant-numeric: tabular-nums; }
-.group .sum span { color: var(--c); }
+.group .sum span { color: color-mix(in srgb, var(--c) var(--mix-text), var(--fg)); }
 
 /* "This window" / "Other spaces" inside the Spaces list */
 .sub-label {
@@ -507,6 +585,11 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 }
 .sub-label .count { font-weight: 600; }
 .others-label { cursor: pointer; margin-top: var(--sp-2); }
+/* A folded Other windows / Other spaces: the agents in it that need you, as the counters show them (Spaces.tsx
+   FoldNeeds). */
+.fold-needs { display: inline-flex; gap: var(--sp-4); font-weight: 600; font-variant-numeric: tabular-nums; }
+.fold-needs > span { display: inline-flex; align-items: center; gap: var(--sp-1); color: color-mix(in srgb, var(--c) var(--mix-text), var(--fg)); }
+.fold-needs .codicon { font-size: var(--ic-sm); }
 .no-space {
   margin: var(--sp-2) var(--sp-4) var(--sp-1); padding: var(--sp-5) var(--sp-6); border-radius: var(--r-md);
   border: 1px dashed var(--vscode-widget-border, var(--muted)); background: var(--card);
@@ -528,19 +611,26 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 .avatar.small { width: 22px; height: 22px; border-radius: var(--r-md); font-size: var(--fs-sm); --c: var(--muted); }
 .avatar.small .agent-logo { width: 14px; height: 14px; }
 /* The plan and its age: shortened before the agent's name gives up its room. */
-.umeta { flex: 0 1 auto; max-width: 60%; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
-.meter { display: grid; grid-template-columns: 20px minmax(40px, 1fr) 34px 58px; align-items: center; gap: var(--sp-3); margin-top: var(--sp-2); font-size: var(--fs-sm); }
+.umeta { flex: 0 1 auto; max-width: 60%; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
+/* The reset column fits "in 1h 19m" at the text size (em, not a fixed 64px that cut it at 240px), the bar takes the
+   rest; the same on every meter so the bars line up. */
+.meter { display: grid; grid-template-columns: 20px minmax(28px, 1fr) 34px 6em; align-items: center; gap: var(--sp-3); margin-top: var(--sp-2); font-size: var(--fs-sm); }
 .meter .ml { color: var(--muted); font-variant-numeric: tabular-nums; }
 .meter .bar { height: 6px; border-radius: var(--r-pill); background: var(--fill); overflow: hidden; }
 /* Full width, scaled to the share used (Usage.tsx): a transform animates on the GPU, a width change relays out. */
 .meter .fill { display: block; height: 100%; border-radius: var(--r-pill); background: var(--lvl); transform-origin: left center; transition: transform .3s ease; }
-.meter .pct { text-align: right; font-weight: 600; color: var(--lvl); font-variant-numeric: tabular-nums; }
-.meter .reset { color: var(--muted); white-space: nowrap; font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; }
-/* A plan with room left is grey: blue would read as a working agent. Orange and red only when it runs low. */
+.meter .pct { text-align: right; font-weight: 600; color: color-mix(in srgb, var(--lvl) var(--mix-text), var(--fg)); font-variant-numeric: tabular-nums; }
+/* A window whose reset time has passed: its old bar faded, its percent muted (text keeps its contrast, not an opacity
+   on top of a muted color). Not .stale: that class greys the whole view while reconnecting. */
+.meter.past .bar { opacity: .45; }
+.meter.past .pct { color: var(--muted); font-weight: 400; }
+.meter .reset { color: var(--muted); white-space: nowrap; font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; }
+/* A plan with room left is grey: blue would read as a working agent. Past 60% it's the text color, not orange
+   (orange is a blocked agent's color, so a plan at 63% looked like an alarm); red when it runs out. */
 .lvl-ok { --lvl: var(--muted); }
-.lvl-warn { --lvl: var(--st-blocked); }
+.lvl-warn { --lvl: var(--fg); }
 .lvl-high { --lvl: var(--st-failed); }
-.usum.lvl-warn, .usum.lvl-high { color: var(--lvl); }
+.usum.lvl-warn, .usum.lvl-high { color: color-mix(in srgb, var(--lvl) var(--mix-text), var(--fg)); }
 .ustat { margin-top: var(--sp-1); font-size: var(--fs-md); color: var(--muted); }
 .ustat b { color: var(--fg); font-weight: 600; }
 .link-btn {
@@ -585,6 +675,9 @@ button.stat:hover .codicon-chevron-right { opacity: 1; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::after { animation: none !important; transition: none !important; }
+  /* No motion, but an agent that just turned blocked or done still says so: one slow fade of its fill instead of
+     three flashes. */
+  .row.fresh.framed, .attention .row.fresh { animation: fresh 2.5s ease-out 1 !important; }
 }
 
 /* Versions, at the bottom of the sidebar. */
@@ -614,7 +707,8 @@ body.vscode-high-contrast .icon-btn:hover,
 body.vscode-high-contrast .open-btn:hover,
 body.vscode-high-contrast .btn:hover,
 body.vscode-high-contrast button.stat:hover,
-body.vscode-high-contrast .space-meta .changes > button:hover {
+body.vscode-high-contrast .space-meta .changes > button:hover,
+body.vscode-high-contrast .waiting:hover {
   outline: 1px dashed var(--vscode-contrastActiveBorder, var(--focus));
   outline-offset: -1px;
 }

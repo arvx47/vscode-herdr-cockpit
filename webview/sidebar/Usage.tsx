@@ -2,18 +2,24 @@
 import type { ReactNode } from 'react';
 import type { UsageView } from '../../src/sidebar/viewState';
 import { shortCount } from '../../src/util/format';
-import { post, type UiState } from './host';
+import { post, useClock, type UiState } from './host';
 import { AgentLogo, FoldHeading, Icon, Since, Until } from './ui';
 
 type Update = (change: (ui: UiState) => UiState) => void;
 
 const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const amount = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+/** What a window's short label stands for, said in its tooltip. */
+const WINDOW_NAME: Record<string, string> = { '5h': '5-hour', '7d': 'Weekly (7-day)', mo: 'Monthly' };
+const windowName = (label: string) => WINDOW_NAME[label] ?? label;
 
 function Meter({ w }: { w: UsageView['windows'][number] }) {
   const pct = Math.round(w.usedPercent);
+  // The reset time can pass between two updates: from then on it says "reset", not "in 0m", and the numbers dim.
+  const passed = useClock((now) => !!w.resetsAt && w.resetsAt <= now);
+  const reset = w.reset || passed;
   let when: ReactNode = <span className="reset" />;
-  if (w.reset) {
+  if (reset) {
     when = (
       <span className="reset" title="This window has reset since the agent last reported its usage">
         reset
@@ -22,14 +28,20 @@ function Meter({ w }: { w: UsageView['windows'][number] }) {
   } else if (w.resetsAt) {
     when = (
       <span className="reset" title={`Resets at ${new Date(w.resetsAt).toLocaleString()}`}>
-        ↻ <Until t={w.resetsAt} />
+        in <Until t={w.resetsAt} />
       </span>
     );
   }
+  let meterCls = `meter lvl-${w.level}`;
+  let meterTitle = `${windowName(w.label)} window: ${pct}% used`;
+  if (reset) {
+    meterCls += ' past';
+    meterTitle += ' before it reset';
+  }
   return (
-    <div className={`meter lvl-${w.level}`} title={`${w.label} window: ${pct}% used`}>
+    <div className={meterCls} title={meterTitle}>
       <span className="ml">{w.label}</span>
-      <span className="bar" role="progressbar" aria-label={`${w.label} window used`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, pct)}>
+      <span className="bar" role="progressbar" aria-label={`${windowName(w.label)} window used`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, pct)}>
         <span className="fill" style={{ transform: `scaleX(${Math.min(100, pct) / 100})` }} />
       </span>
       <span className="pct">{pct}%</span>

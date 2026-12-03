@@ -173,6 +173,16 @@ function RowFrame(props: RowProps & { className: string; label: string; avatar: 
   if (props.reorder) {
     hint += '. Drag it, or Alt+Up/Down, to move it';
   }
+  if (p.more && !props.attention) {
+    hint += '. Right/Left shows or hides its details';
+  }
+  if (p.reviewable) {
+    hint += '. R reviews its changes';
+  }
+  let label = props.label;
+  if (p.focused) {
+    label += FOCUS_SPOKEN;
+  }
   const onKey = (e: KeyboardEvent) => {
     if (props.reorder && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       // Before App's Up/Down navigation sees it.
@@ -193,6 +203,10 @@ function RowFrame(props: RowProps & { className: string; label: string; avatar: 
     } else if (!props.attention && p.more && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
       e.preventDefault();
       props.onExpand(e.key === 'ArrowRight');
+    } else if (p.reviewable && reviewKey(e)) {
+      // R: Review, without tabbing to its icon (Up/Down navigation stops only on names and headings).
+      e.preventDefault();
+      post('review', { spaceId: p.spaceId, paneId: p.id });
     }
   };
   return (
@@ -208,9 +222,12 @@ function RowFrame(props: RowProps & { className: string; label: string; avatar: 
       {props.avatar}
       <div className="main">
         {props.line1(
-          <span className="name row-hit" aria-label={props.label} {...pressable(open, { onKey })}>
-            {p.name}
-          </span>,
+          <>
+            <span className="name row-hit" aria-label={label} {...pressable(open, { onKey })}>
+              {p.name}
+            </span>
+            {p.focused && <HerdrFocus />}
+          </>,
         )}
         {props.attention && <div className="where">{p.spaceLabel}</div>}
         {props.body}
@@ -218,6 +235,41 @@ function RowFrame(props: RowProps & { className: string; label: string; avatar: 
       <div className="side">{props.side}</div>
     </div>
   );
+}
+
+/** Herdr's own focus (the pane or space focused in the Herdr app): a small eye after the name, in the muted color. */
+export function HerdrFocus() {
+  // Hidden from screen readers: the name's own label says it (FOCUS_SPOKEN), once, where the name is read.
+  return (
+    <span className="herdr-focus" title="Focused in Herdr" aria-hidden="true">
+      <Icon name="eye" />
+    </span>
+  );
+}
+
+/** The R key with no modifier: Review from a focused row or card name. */
+export function reviewKey(e: KeyboardEvent): boolean {
+  return (e.key === 'r' || e.key === 'R') && !e.altKey && !e.ctrlKey && !e.metaKey;
+}
+
+/** Added to a row's or card's spoken name when Herdr has it focused (its eye, HerdrFocus, is hidden from screen readers). */
+export const FOCUS_SPOKEN = ', focused in Herdr';
+
+/** "since 2:05 PM", or with the date when it wasn't today: a pill's time says how long, its tooltip since when. */
+function sinceWhen(t: number): string {
+  const d = new Date(t);
+  if (d.toDateString() === new Date().toDateString()) {
+    return `since ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+  }
+  return `since ${d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
+}
+
+/** What a screen reader says for an agent row: its name, its state and since when ("Codex, Blocked since 2:05 PM"). */
+function spokenState(name: string, state: string, since: number | undefined): string {
+  if (since) {
+    return `${name}, ${state} ${sinceWhen(since)}`;
+  }
+  return `${name}, ${state}`;
 }
 
 function Expander({ p, open, onExpand }: { p: PaneView; open: boolean; onExpand: (open: boolean) => void }) {
@@ -294,13 +346,22 @@ function AgentRowView(props: RowProps) {
   if (p.agentKind) {
     logoCls += ' logo';
   }
+  const stateText = p.stateLabel ?? STATUS_LABEL[status] ?? status;
+  let pillTitle = stateText;
+  if (p.since) {
+    pillTitle += ` ${sinceWhen(p.since)}: the time is how long it has been ${stateText.toLowerCase()}`;
+  }
+  // The word goes when the row is narrow and the pill has an icon to say it (panel.css), the time before it.
+  let pillCls = 'state';
+  if (status === 'working' || NEEDS_ICON[status]) {
+    pillCls += ' iconic';
+  }
   const pill = (
-    <span className="state">
+    <span className={pillCls} title={pillTitle}>
       {status === 'working' && <Icon name="sync" spin />}
       {NEEDS_ICON[status] && <Icon name={NEEDS_ICON[status]} />}
-      {p.stateLabel ?? STATUS_LABEL[status] ?? status}
-      {p.since && ' '}
-      {p.since && <Since t={p.since} />}
+      <span className="label">{stateText}</span>
+      {p.since && <Since t={p.since} coarse />}
     </span>
   );
   // Blocked and done agents show their screen; others the gist of their last reply. Never both.
@@ -356,6 +417,13 @@ function AgentRowView(props: RowProps) {
         {desc.line}
       </div>
     );
+  } else if (p.question) {
+    // What a blocked agent asks you, up to three lines (panel.css .sub.ask).
+    body = (
+      <div className="sub ask" title={p.question}>
+        {p.question}
+      </div>
+    );
   } else if (p.detail || p.headline) {
     body = <div className="sub">{p.detail || p.headline}</div>;
   }
@@ -364,7 +432,7 @@ function AgentRowView(props: RowProps) {
       {...props}
       expanded={!!open}
       className={cls}
-      label={`${p.name}, ${p.stateLabel ?? STATUS_LABEL[status] ?? status}`}
+      label={spokenState(p.name, stateText, p.since)}
       avatar={
         <div className={logoCls} aria-hidden="true">
           <AgentLogo kind={p.agentKind} fallback={p.agentKind || p.name || '?'} />
@@ -392,7 +460,7 @@ function AgentRowView(props: RowProps) {
   );
 }
 
-const SHELL_PILL: Record<ShellState, string> = { live: 'live output', running: 'running', prompt: 'at prompt', failed: 'error', unknown: '…' };
+const SHELL_PILL: Record<ShellState, string> = { live: 'live output', running: 'running', prompt: 'at prompt', failed: 'error', unknown: 'checking' };
 /** What a screen reader says for the pill: "…" (not checked yet, or the sidebar was hidden) says nothing aloud. */
 const SHELL_SPOKEN: Record<ShellState, string> = { ...SHELL_PILL, unknown: 'state not known yet' };
 
@@ -437,6 +505,10 @@ function ShellRowView(props: RowProps) {
     );
   }
   const showSince = !!sh?.changedAt && (st === 'live' || st === 'running');
+  let shellTitle = SHELL_PILL[st];
+  if (showSince) {
+    shellTitle += `: its output last changed ${sinceWhen(sh!.changedAt!)}`.replace(' since ', ' at ');
+  }
   return (
     <RowFrame
       {...props}
@@ -451,10 +523,10 @@ function ShellRowView(props: RowProps) {
       line1={(name) => (
         <div className="line1">
           {name}
-          <span className="state">
-            {SHELL_PILL[st]}
-            {showSince && ' '}
-            {showSince && <Since t={sh!.changedAt!} />}
+          <span className="state" title={shellTitle}>
+            {st === 'live' && <Icon name="pulse" />}
+            <span className="label">{SHELL_PILL[st]}</span>
+            {showSince && <Since t={sh!.changedAt!} coarse />}
           </span>
         </div>
       )}

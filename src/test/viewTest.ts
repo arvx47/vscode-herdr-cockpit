@@ -10,7 +10,7 @@ import { allPanes, attachOrder, countByStatus, findPane, needingAttention, norma
 import type { Space } from '../state/model';
 import type { SpaceView } from '../sidebar/viewState';
 import { ago, left } from '../util/format';
-import { applyPaneOrder, applySpaceOrder, buildViewState, editorTabName, folderLine, groupUnderRepos, headline, herdrTabLabel, orderByActivity, ownTabLabel, paneName, renamedTabName, setAccountRows, setAgentNames, setProfileNames, shortPath, spacesLayout, tabName, todayLines, usageView } from '../sidebar/viewState';
+import { applyPaneOrder, applySpaceOrder, blockedQuestion, buildViewState, editorTabName, folderLine, groupUnderRepos, headline, herdrTabLabel, orderByActivity, ownTabLabel, paneName, renamedTabName, setAccountRows, setAgentNames, setProfileNames, shortPath, spacesLayout, tabName, todayLines, usageView } from '../sidebar/viewState';
 import type { PaneActivity } from '../state/activity';
 import type { PaneProcessInfo, SessionSnapshotResult } from '../drivers/herdr/herdrTypes';
 
@@ -72,6 +72,18 @@ assert.strictEqual(headline(['x', '※ recap: You are making the app', 'consiste
 assert.strictEqual(headline(['One note: your API token expires soon. If', 'you ever hit an error, re-auth.']), 'One note: your API token expires soon. If you ever hit an error, re-auth.');
 assert.strictEqual(headline(['Otherwise run it in a separate terminal window.', '✻ Churned for 5s · done 12:18 PM']), 'Otherwise run it in a separate terminal window.', 'timing line skipped');
 assert.strictEqual(headline(['✻ Baked for 35s · done 10:30 AM']), '✻ Baked for 35s · done 10:30 AM', 'only a timing line: keep it');
+assert.strictEqual(
+  blockedQuestion(['│ Do you want to make this edit to app.ts? │', '│ ❯ 1. Yes                                │', '│   2. No, and tell Claude what to do     │']),
+  'Do you want to make this edit to app.ts?',
+  "a blocked agent's question, not the last option of its menu",
+);
+assert.strictEqual(blockedQuestion(['Running tests', '❯ 1. Yes']), undefined, 'no question on the screen');
+assert.strictEqual(
+  blockedQuestion(['• Edited docker-compose.yml (+9 −0)', '', 'Allow command?  docker compose up -d redis', '  ▸ 1. Yes', '    2. No, and tell Codex what to do instead?']),
+  'Allow command? docker compose up -d redis',
+  "Codex's question has the command after the \"?\", and an option ending in \"?\" isn't it",
+);
+assert.strictEqual(blockedQuestion(['Fetched https://example.com/a?b=1', '❯ 1. Yes']), undefined, 'a "?" inside a URL is no question');
 console.log('✓ summarizeAgent / headline');
 
 // ---- view state from the real snapshot

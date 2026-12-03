@@ -92,9 +92,17 @@ export function FoldHeading(props: { className: string; open: boolean; onToggle:
   );
 }
 
-/** "12s", "4m", "1h 20m": time since `t`, kept current. */
-export function Since({ t }: { t: number }) {
-  const text = useClock((now) => ago(now - t));
+/**
+ * "12s", "4m", "1h 20m": time since `t`, kept current. `coarse` (status pills) says "<1m" under a minute, so a pill's
+ * text doesn't change every second.
+ */
+export function Since({ t, coarse }: { t: number; coarse?: boolean }) {
+  const text = useClock((now) => {
+    if (coarse && now - t < 60_000) {
+      return '<1m';
+    }
+    return ago(now - t);
+  });
   return <span className="t">{text}</span>;
 }
 

@@ -49,6 +49,11 @@ export interface PaneView {
   chips: string[];
   /** Agents: one-line summary of the latest reply (Claude's "※ recap", else the last line). */
   headline?: string;
+  /**
+   * A blocked agent: the question it asks you (the last screen line ending in "?"), shown under its name before the
+   * task title or gist, so the row says what it waits on rather than the last option of its menu.
+   */
+  question?: string;
   /** Agents: your last message to it (herdr.agentDescription = request), the row's line under its name when known. */
   request?: string;
   /** Agents: what Claude Haiku says it's doing (herdr.agentDescription = summary), with when it was written. */
@@ -371,6 +376,30 @@ export function headline(lines: string[]): string | undefined {
   }
   return last || lines[lines.length - 1]?.trim() || undefined;
 }
+
+/**
+ * A blocked agent's question: the last screen line that asks one ("Do you want to make this edit to app.ts?"), with
+ * box-drawing borders and prompt marks trimmed. Its menu's options come after it on the screen, so the last line
+ * alone is usually an option ("3. No, and tell Claude what to do differently").
+ */
+export function blockedQuestion(lines: string[]): string | undefined {
+  for (let k = lines.length - 1; k >= 0; k--) {
+    const line = lines[k].replace(/^[\s│┃|>❯›▸•]+/, '').replace(/[\s│┃|]+$/, '').replace(/\s+/g, ' ');
+    // A menu option ("2. No, and tell Codex what to do instead") is never the question.
+    if (/^\d+[.)]\s/.test(line)) {
+      continue;
+    }
+    // The "?" can end the line or be followed by what it's about (Codex: "Allow command?  docker compose up -d redis");
+    // a "?" inside a word (a URL's query) doesn't count.
+    if (/\?(\s|$)/.test(line)) {
+      return line;
+    }
+  }
+  return undefined;
+}
+
+/** What a blocked row says when its screen shows no question (not read yet, or a menu without one). */
+export const WAITING_TEXT = 'Waiting for your answer';
 
 /** A shell's default terminal title: "user@host:~/path" or "user@host: /path". */
 const SHELL_TITLE = /^[\w.-]+@[\w.-]+:\s?[~/]/;
@@ -714,8 +743,10 @@ function agentView(space: Space, tab: Tab | undefined, p: Pane, i: ViewInputs): 
   );
   let gist = headline(lines);
   let preview: string[] = [];
+  let question: string | undefined;
   if (status === 'blocked') {
     preview = lines.slice(-5);
+    question = blockedQuestion(lines) ?? WAITING_TEXT;
   } else if (status === 'done') {
     preview = lines.slice(-3);
   }
@@ -724,10 +755,13 @@ function agentView(space: Space, tab: Tab | undefined, p: Pane, i: ViewInputs): 
     detail = undefined;
     gist = undefined;
     preview = [];
+    question = undefined;
   }
   const cwd = ownCwd(p, space);
   const git = i.git(p.cwd ?? space.cwd, space);
-  const reviewable = !git || git.changes > 0 || !!space.worktree?.is_linked_worktree;
+  // Only on a known change count or a worktree (its review covers its branch's commits): with no git info (an untrusted
+  // window, or not read yet) the icon would promise changes that may not exist.
+  const reviewable = !!space.worktree?.is_linked_worktree || (!!git && git.changes > 0);
   const request = i.request?.(p.id);
   const summary = i.summary?.(p.id);
   // Collapsed, the row shows your last message, else the task, else the gist; expanded, all of them plus the
@@ -759,6 +793,7 @@ function agentView(space: Space, tab: Tab | undefined, p: Pane, i: ViewInputs): 
     tab: tabLabel,
     chips,
     headline: gist,
+    question,
     request,
     summary,
     preview,

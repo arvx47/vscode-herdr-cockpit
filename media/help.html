@@ -52,14 +52,14 @@
     <div class="stats">
       <span class="stat st-blocked jump"><span class="codicon codicon-warning"></span><span class="n">1</span> blocked<span class="codicon codicon-chevron-right"></span></span>
       <span class="stat st-done jump"><span class="codicon codicon-pass-filled"></span><span class="n">2</span> done<span class="codicon codicon-chevron-right"></span></span>
-      <span class="stat st-working"><span class="codicon codicon-sync spin"></span><span class="n">1</span> working</span>
+      <span class="stat st-working jump"><span class="codicon codicon-sync"></span><span class="n">1</span> working<span class="codicon codicon-chevron-right"></span></span>
       <span class="stat st-idle"><span class="codicon codicon-circle-filled"></span><span class="n">3</span> idle</span>
     </div>
   </div>
   <table>
     <tr><th>Counters</th><th>What they do</th></tr>
     <tr><td>Counters</td><td>Your agents by status across all spaces. Click <b>blocked</b> (with its <span class="codicon codicon-chevron-right"></span>) to jump to a
-      blocked agent, <b>done</b> to a done one; click again for the next one in that state. With no agents running it reads "<i>N</i> spaces · <i>N</i> agents".</td></tr>
+      blocked agent, <b>done</b> to a done one, <b>working</b> to a working one; click again for the next one in that state. In a narrow sidebar they show only the icon and the number. With no agents running it reads "<i>N</i> spaces · <i>N</i> agents".</td></tr>
   </table>
   <p>Below them come <b>Needs you</b> (when it's on), <b>Spaces</b>, then <b>Usage</b> at the bottom. Click <b>Usage</b>
     to fold it to one line of numbers, and use the <span class="codicon codicon-add"></span> next to <b>Spaces</b> to create
@@ -67,7 +67,8 @@
     inside one of them, like a shell that went into <code>my-repo/src</code>) and others
     aren't, the list puts this window's under <b>This window</b>, at the top, the spaces another window of this editor
     has open under <b>Other windows</b> (their <b>Open</b> brings that window forward), and the spaces no window has open
-    under <b>Other spaces</b>. Both are folded until you click them (they stay the way you leave them, per window). A
+    under <b>Other spaces</b>. Both are folded until you click them (they stay the way you leave them, per window); folded,
+    their heading shows the blocked (<span class="codicon codicon-warning"></span>) and done (<span class="codicon codicon-pass-filled"></span>) agents inside, so none waits on you unseen. A
     window with a folder open but no space for it shows a card under <b>This window</b> ("No Herdr space for
     <i>my-repo</i>") with <b>Create Space Here</b> (a new space in that folder) and <b>Add a Space…</b> (open an existing
     space here), and the other two start unfolded, as they do in any window with no space of its own. The Cockpit
@@ -84,11 +85,17 @@
   <p>It lists only <b>this window's</b> agents: those in the spaces open here, or whose tab is open here. Agents of other
     windows' spaces show up in those windows. The section is off by default (setting <code>herdr.showNeedsYou</code>): a blocked or done
     agent is then framed in its status color right in its space. A <b>working</b> agent is always framed too, in blue, so
-    the ones busy right now stand out. A framed row is tinted in its status color, like the card below; blocked and done
-    ones get a stronger border and an icon in their pill (<span class="codicon codicon-warning"></span> blocked,
-    <span class="codicon codicon-pass-filled"></span> done), and flash a few times when they've just changed.</p>
-  <p>The row of the <b>Herdr tab you're in</b> gets a thin border in the text color and a stronger fill, so it stands
-    out whatever its status color. The tab you were in last keeps a faint border.</p>
+    the ones busy right now stand out. A framed row has a border in its status color and a fill: faint for a working agent, so several of them don't outweigh one waiting on you; blocked and done
+    ones get a stronger fill and border and an icon in their pill (<span class="codicon codicon-warning"></span> blocked,
+    <span class="codicon codicon-pass-filled"></span> done), and flash a few times when they've just changed. A blocked
+    row's second line is its question; when its screen shows none, it says <b>Waiting for your answer</b>.</p>
+  <p>When Needs you shows nothing (it's off, or the blocked agents are in another window's spaces), one line under the
+    counters names the first blocked agent and its question ("Codex in api-service is waiting: Allow command? …"), then
+    how many more are blocked or done ("+2 blocked · 1 done"), so you see it without scrolling to its card. It counts
+    every window's agents, like the counters. Click it to open that agent.</p>
+  <p>The row of the <b>Herdr tab you're in</b> gets a thin border in the text color, so it stands out whatever its
+    status color. It never fills more strongly than a blocked or done row: the strongest fill always means an agent
+    waiting on you. The tab you were in last keeps a faint border.</p>
   <div class="demo attention">
     <div class="row agent st-blocked">
       <div class="avatar logo" data-logo="claude"></div>
@@ -112,7 +119,7 @@
       <div class="space-meta">
         <span class="m branch"><span class="codicon codicon-git-branch"></span><span class="bn">feat/auth</span><span class="age">2h ago</span></span>
         <span class="m sync badge"><span class="codicon codicon-arrow-up"></span>2</span>
-        <span class="m changes"><span class="g-modified"><span class="codicon codicon-circle-filled"></span>3 modified</span><span class="g-new"><span class="codicon codicon-add"></span>1 new</span><span class="review"><span class="codicon codicon-diff"></span>Review</span></span>
+        <span class="m changes"><span class="counts"><span class="g-modified"><span class="codicon codicon-circle-outline"></span>3 modified</span><span class="g-new"><span class="codicon codicon-add"></span>1 new</span></span><span class="review"><span class="codicon codicon-diff"></span>Review</span></span>
       </div>
       <div class="space-body">
         <div class="row agent st-working"><div class="avatar logo" data-logo="codex"></div><div class="main"><div class="line1"><span class="name">Codex</span><span class="state"><span class="codicon codicon-sync spin"></span>Working <span class="t">4m</span></span></div><div class="sub">Add rate limiting to the login route</div></div><div class="side"><span class="icon-btn expander"><span class="codicon codicon-chevron-down"></span></span></div></div>
@@ -162,10 +169,10 @@
       Herdr, closes the previous space's terminal tabs and opens <b>every pane of the space as its own tab</b>: agents
       first (most urgent first), then shells. Set <code>herdr.autoAttach</code> to <code>agents</code> to open agents only, or <code>none</code> to open nothing.</dd>
     <dt><span class="codicon codicon-chevron-down"></span> Chevron</dt>
-    <dd>Collapses or expands the card without switching. A collapsed card shows one colored dot per agent.</dd>
+    <dd>Collapses or expands the card without switching. A collapsed card shows one mark per agent: <span class="codicon codicon-warning"></span> blocked, <span class="codicon codicon-pass-filled"></span> done, and a colored dot for the others.</dd>
     <dt>Colored bar on the left edge</dt>
     <dd>The most urgent agent in the space: orange blocked, green done, blue working. No bar when everything is idle.</dd>
-    <dt>Small dot after the name</dt>
+    <dt><span class="codicon codicon-eye"></span> after the name</dt>
     <dd>The space that is currently focused in Herdr (for example in your terminal).</dd>
     <dt>Hover the name</dt>
     <dd>Shows the space's folder.</dd>
@@ -184,8 +191,8 @@
     <tr><td><span class="space-meta inline"><span class="m branch"><span class="codicon codicon-git-branch"></span><span class="bn">feat/auth</span><span class="age">2h ago</span></span></span></td><td>Current branch and how long ago the last commit was. Hover for the commit message. <span class="codicon codicon-repo-forked"></span> instead of the branch icon means a Herdr-managed git worktree.</td></tr>
     <tr><td><span class="space-meta inline"><span class="m sync badge"><span class="codicon codicon-arrow-up"></span>2<span class="codicon codicon-arrow-down"></span>1</span></span></td><td>Commits to push (↑) and to pull (↓) relative to the upstream branch.</td></tr>
     <tr><td><span class="space-meta inline"><span class="m muted badge"><span class="codicon codicon-check"></span>synced</span></span></td><td>Same commits as the upstream branch.</td></tr>
-    <tr><td><span class="space-meta inline"><span class="m muted badge"><span class="codicon codicon-cloud-upload"></span></span></span></td><td>Not pushed: the branch doesn't track a remote branch: it was never pushed, or was pushed without <code>-u</code>. Once it tracks one, this badge shows the commits to push and pull instead.</td></tr>
-    <tr><td><span class="space-meta inline"><span class="m clean"><span class="codicon codicon-pass"></span>clean</span></span></td><td>No uncommitted changes.</td></tr>
+    <tr><td><span class="space-meta inline"><span class="m muted"><span class="codicon codicon-cloud-upload"></span></span></span></td><td>Not pushed: the branch doesn't track a remote branch: it was never pushed, or was pushed without <code>-u</code>. Once it tracks one, a badge shows the commits to push and pull instead.</td></tr>
+    <tr><td><span class="space-meta inline"><span class="m clean"><span class="codicon codicon-pass"></span>clean</span></span></td><td>No uncommitted changes (grey: green is kept for done agents).</td></tr>
     <tr><td><span class="space-meta inline"><span class="g-conflict"><span class="codicon codicon-warning"></span>1 conflict</span></span></td><td>Files with unresolved merge or rebase conflicts.</td></tr>
     <tr><td><span class="space-meta inline"><span class="g-staged"><span class="codicon codicon-circle-filled"></span>2 staged</span></span></td><td>Changes added to the index, ready to commit.</td></tr>
     <tr><td><span class="space-meta inline"><span class="g-modified"><span class="codicon codicon-circle-filled"></span>3 modified</span></span></td><td>Tracked files changed but not staged.</td></tr>
@@ -288,18 +295,18 @@
     <dt>Logo</dt><dd>Which agent it is (Claude, Codex, Kiro, Cursor, Copilot, Gemini and more). Agents without a known logo show their first letter.</dd>
     <dt>Tile border, fill and pill</dt><dd>The status, in the colors below. A working agent's icon in the pill turns while it's in this window; in spaces of other windows it stays still.</dd>
     <dt>Grey name after the name</dt><dd>Which agent it is, when the row shows its session's title instead (<b>Rate limiting</b> · <b>Codex (work)</b>): the agent's name in your agent list, so you can tell accounts apart.</dd>
-    <dt>Time in the pill</dt><dd>How long the agent has been in this status, counted from when VS Code noticed the change (it restarts when the window reloads).</dd>
-    <dt>Second line</dt><dd>Your last message to the agent, so the row says what the session is about (Claude Code only, read from its session file on this computer; open the row to read all of it). Other agents, and a session that can't be found, have no second line. With <code>herdr.agentDescription</code> set to <code>screen</code>: the task title the agent set; without one, the gist of its latest reply (such as Claude's "recap"). With <code>summary</code>: a short summary
+    <dt>Time in the pill</dt><dd>How long the agent has been in this status, counted from when VS Code noticed the change (it restarts when the window reloads). Hover the pill for since when. In a narrow sidebar the time goes first, then the word, leaving the pill's icon, so the name stays readable.</dd>
+    <dt>Second line</dt><dd>A blocked agent shows the question it asks you, up to three lines. Otherwise your last message to the agent, so the row says what the session is about (Claude Code only, read from its session file on this computer; open the row to read all of it). Other agents, and a session that can't be found, have no second line. With <code>herdr.agentDescription</code> set to <code>screen</code>: the task title the agent set; without one, the gist of its latest reply (such as Claude's "recap"). With <code>summary</code>: a short summary
       of what the agent is doing, written by Claude Haiku, marked <span class="codicon codicon-sparkle"></span> (open the row to
       read all of it, with its age).</dd>
     <dt><span class="codicon codicon-chevron-down"></span> Details</dt><dd>Shows the rest: the full summary of the latest reply (or, for a blocked or done agent, the end of its screen), chips for the Herdr tab, model and other metadata, and the working folder. Click again (or press <kbd>←</kbd>) to hide. Each row remembers its choice. A row with nothing more to show has no chevron.</dd>
-    <dt>Row with a light border</dt><dd>The terminal tab you're in, in this window: a thin border in the text color and a stronger fill,
+    <dt>Row with a light border</dt><dd>The terminal tab you're in, in this window: a thin border in the text color (and a faint fill on an unframed row),
       and the sidebar unfolds and scrolls to it when you move to another tab. While you're in a file instead, the last
       Herdr tab you were in keeps a faint border.</dd>
-    <dt>Small dot after the name</dt><dd>The pane that is focused in Herdr (that's Herdr's own focus, from the Herdr app, not the tab you're in here).</dd>
+    <dt><span class="codicon codicon-eye"></span> after the name</dt><dd>The pane that is focused in Herdr (that's Herdr's own focus, from the Herdr app, not the tab you're in here).</dd>
     <dt>Click the row</dt><dd>Opens the agent in a terminal tab (or brings its tab forward).</dd>
     <dt>Drag the row</dt><dd>Moves it up or down among its space's agents (shells move among the shells the same way, and when <a href="#shells">agents and shells are mixed</a>, any row can go anywhere in its space; with the keyboard: <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>). The order is only the sidebar's: Herdr's tabs stay where they are. It's remembered per space; new panes go after the ones you placed, and after Herdr restarts (pane ids change) the rows go back to Herdr's order. Right-click the space → <b>Reset Row Order</b> to go back yourself.</dd>
-    <dt><span class="codicon codicon-diff"></span> on hover</dt><dd><b>Review changes</b>: the changed files in the agent's folder, with diffs. Only shown when that folder has changes (or it's a worktree, whose review covers its branch's commits too).</dd>
+    <dt><span class="codicon codicon-diff"></span></dt><dd><b>Review changes</b>: the changed files in the agent's folder, with diffs. Only shown when that folder is known to have changes (or it's a worktree, whose review covers its branch's commits too); not in an untrusted window, where git doesn't run.</dd>
   </dl>
   <table>
     <tr><th>Status</th><th>Meaning</th><th>Alerts you</th></tr>
@@ -320,7 +327,7 @@
     Herdr which program is in the foreground and reads its last lines of output. Click a shell to open it in a terminal tab.</p>
   <div class="demo">
     <div class="row shell sh-prompt"><div class="avatar"><span class="codicon codicon-terminal"></span></div><div class="main"><div class="line1"><span class="name">DB tunnel</span><span class="state">at prompt</span></div><div class="cmd"><span class="sigil">$</span><span class="text">autossh -M 0 -f -N -L 5433:db:5432 jumphost</span></div></div><div class="side"><span class="icon-btn expander"><span class="codicon codicon-chevron-down"></span></span></div></div>
-    <div class="row shell sh-live"><div class="avatar"><span class="codicon codicon-terminal"></span></div><div class="main"><div class="line1"><span class="name">Tab 3</span><span class="state">live output <span class="t">2s</span></span></div><div class="cmd"><span class="sigil">▶</span><span class="text">python app.py</span></div></div><div class="side"><span class="icon-btn expander"><span class="codicon codicon-chevron-down"></span></span></div></div>
+    <div class="row shell sh-live"><div class="avatar"><span class="codicon codicon-terminal"></span></div><div class="main"><div class="line1"><span class="name">Tab 3</span><span class="state"><span class="codicon codicon-pulse"></span>live output <span class="t">&lt;1m</span></span></div><div class="cmd"><span class="sigil">▶</span><span class="text">python app.py</span></div></div><div class="side"><span class="icon-btn expander"><span class="codicon codicon-chevron-down"></span></span></div></div>
     <div class="row shell sh-running"><div class="avatar"><span class="codicon codicon-terminal"></span></div><div class="main"><div class="line1"><span class="name">Tab 2</span><span class="state">running</span></div><div class="cmd"><span class="sigil">▶</span><span class="text">vi settings.yaml</span></div></div><div class="side"><span class="icon-btn expander"><span class="codicon codicon-chevron-down"></span></span></div></div>
     <div class="row shell sh-failed open"><div class="avatar"><span class="codicon codicon-terminal"></span></div><div class="main"><div class="line1"><span class="name">Deploy</span><span class="state">error</span></div><div class="cmd"><span class="sigil">$</span><span class="text">ssh deploy@10.0.0.5</span></div><div class="cmd typed"><span class="sigil">›</span><span class="text">ssh -v deploy@10.0.0.5</span></div><div class="term"><div>ssh: connect to host 10.0.0.5 port 22: Connection refused</div></div><div class="cwd"><span class="codicon codicon-folder"></span>~/code/api</div></div><div class="side"><span class="icon-btn expander"><span class="codicon codicon-chevron-up"></span></span></div></div>
   </div>
@@ -328,7 +335,7 @@
     <tr><th>Status</th><th>Meaning</th></tr>
     <tr class="sh-prompt"><td><span class="state">at prompt</span></td><td>The shell is waiting for a command.</td></tr>
     <tr class="sh-running"><td><span class="state">running</span></td><td>A program owns the terminal (server, editor, build…).</td></tr>
-    <tr class="sh-live"><td><span class="state">live output</span></td><td>Running, and its output changed in the last few seconds.</td></tr>
+    <tr class="sh-live"><td><span class="state"><span class="codicon codicon-pulse"></span>live output</span></td><td>Running, and its output changed in the last few seconds. Grey with a pulse icon: green is kept for done agents.</td></tr>
     <tr class="sh-failed"><td><span class="state">error</span></td><td>Back at the prompt, and the last output looks like a failure ("error", "refused", "not found", a traceback…).</td></tr>
   </table>
   <dl>
@@ -351,25 +358,25 @@
     <div class="usage">
       <div class="usage-row"><div class="avatar logo small" data-logo="claude"></div><div class="main">
         <div class="line1"><span class="name">Claude Code</span><span class="umeta">as of 2m ago</span></div>
-        <div class="meter lvl-warn"><span class="ml">5h</span><span class="bar"><span class="fill w72"></span></span><span class="pct">72%</span><span class="reset">↻ 1h 19m</span></div>
-        <div class="meter lvl-ok"><span class="ml">7d</span><span class="bar"><span class="fill w18"></span></span><span class="pct">18%</span><span class="reset">↻ 2d 23h</span></div>
+        <div class="meter lvl-warn"><span class="ml">5h</span><span class="bar"><span class="fill w72"></span></span><span class="pct">72%</span><span class="reset">in 1h 19m</span></div>
+        <div class="meter lvl-ok"><span class="ml">7d</span><span class="bar"><span class="fill w18"></span></span><span class="pct">18%</span><span class="reset">in 2d 23h</span></div>
         <div class="ustat">This session: <b>1.7M</b> tokens</div>
         <div class="ustat">Today: 41.2M tokens, 97% from cache</div>
         <div class="ustat">$18.40 if billed per token</div>
         <div class="ustat">+812 −96 lines of code</div></div></div>
       <div class="usage-row"><div class="avatar logo small" data-logo="codex"></div><div class="main">
         <div class="line1"><span class="name">Codex</span><span class="umeta">Business · live</span></div>
-        <div class="meter lvl-high"><span class="ml">5h</span><span class="bar"><span class="fill w91"></span></span><span class="pct">91%</span><span class="reset">↻ 24m</span></div></div></div>
+        <div class="meter lvl-high"><span class="ml">5h</span><span class="bar"><span class="fill w91"></span></span><span class="pct">91%</span><span class="reset">in 24m</span></div></div></div>
       <div class="usage-row"><div class="avatar logo small" data-logo="kiro"></div><div class="main">
         <div class="line1"><span class="name">Kiro</span></div>
-        <div class="meter lvl-ok"><span class="ml">mo</span><span class="bar"><span class="fill w18"></span></span><span class="pct">18%</span><span class="reset">↻ 26d</span></div>
+        <div class="meter lvl-ok"><span class="ml">mo</span><span class="bar"><span class="fill w18"></span></span><span class="pct">18%</span><span class="reset">in 26d</span></div>
         <div class="ustat"><b>182.4</b> / 1,000 credits this month · 6.1 today</div></div></div>
     </div>
   </div>
   <dl>
     <dt>Bars (5h, 7d)</dt>
-    <dd>The share of your plan's 5-hour and weekly limits used, and when each window resets (<b>↻</b>). Grey below 60%,
-      orange from 60%, red from 85%. <b>reset</b> means the window has started over since the agent last reported, so it's at 0%.</dd>
+    <dd>The share of your plan's 5-hour and weekly limits used, and when each window resets (<b>in 1h 19m</b>; <b>5h</b> is the 5-hour window, <b>7d</b> the weekly one, <b>mo</b> the month). Grey below 60%,
+      the text color from 60% (orange would read as a blocked agent), red from 85%. <b>reset</b> means the window has started over since the agent last reported, so it's at 0%; the old bar is faded and its percent grey until new numbers come in.</dd>
     <dt>live / as of</dt>
     <dd><b>live</b>: fetched from the provider just now. <b>as of …</b>: when the agent last reported the numbers; they update while you use it.</dd>
     <dt>Codex</dt>
@@ -523,6 +530,7 @@
     <tr><td><kbd>Enter</kbd> / <kbd>Space</kbd></td><td>Same as clicking (fold a space or group, open a terminal tab, press a button)</td></tr>
     <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>On a space: collapse / expand. On an agent or shell: hide / show its details.</td></tr>
     <tr><td><kbd>Alt</kbd>+<kbd>↑</kbd> <kbd>↓</kbd></td><td>Move a space within its section, or an agent or shell within its space (the sidebar's order only)</td></tr>
+    <tr><td><kbd>R</kbd></td><td>On a space or agent with changes: <b>Review</b> them, without tabbing to the button</td></tr>
   </table>
 </section>
 
