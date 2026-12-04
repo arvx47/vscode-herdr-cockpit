@@ -5,6 +5,22 @@ Versions up to 0.1.2 were published as **Herdr Hub** (`sriharirao.herdr-hub`).
 
 From 0.4.0 this fork is published as **Herdr Workspaces** (`arvx47.herdr-workspaces`), separately from upstream Herdr Cockpit (`sriharirao.herdr-cockpit`, 0.2.x).
 
+## 0.4.23
+
+- **Copying long lines keeps them whole.** A copy from a Herdr tab used to break a long line at the edge of every row; the tab now asks Herdr which rows are wrapped first. (Claude Code breaks its own replies into lines, so those still copy as it printed them.)
+- **Show in Source Control:** a space card's change counts open that repository in the Source Control view, and Review still opens the diffs. Also in the space's right-click menu.
+- **Sidebar readability and accessibility fixes**, from design critiques and an audit:
+  - Status words and pills are readable in light themes, nothing you read is under 11px, and narrow rows drop the pill's time and word before cutting names.
+  - A blocked row's second line is its question (Codex's "Allow command?" too), or "Waiting for your answer".
+  - How strongly a row is filled means how urgent it is: blocked and done rows stand out, working ones are faint, and the tab you're in never outshines a blocked agent.
+  - Green is only a done agent's color: a shell with live output is grey with a pulse icon, and the git line's "clean" is grey.
+  - When Needs you shows nothing, a line under the counters names the first blocked agent and its question. The working counter jumps through working agents too.
+  - Folded cards and sections show blocked and done agents with icons, not only color. Herdr's focus is a small eye after the name.
+  - An agent row's Review shows whenever its folder has changes, and R on a focused row or card opens Review. A card's change counts and Review are separate badges.
+  - Usage says "in 1h 19m", then "reset" with the bar faded once that time passes.
+  - Less motion: the counter's icon is still, pills say "<1m", and with reduced motion a newly blocked row fades once. A heading's chevron no longer has a hover box of its own.
+  - Screen readers hear since when each agent has been in its state, and Herdr's focus once.
+
 ## 0.4.13
 
 - **Herdr plugin 0.3.1:** its version now reflects the change in 0.4.12, when it started downloading the extension from the repository's new address. The extension works the same as in 0.4.12.
