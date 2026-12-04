@@ -22,3 +22,5 @@ eslint.config.mjs
 RELEASING.md
 docs/**
 scratchpad/**
+scratchpad
+.impeccable/**

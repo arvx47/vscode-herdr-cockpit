@@ -243,7 +243,9 @@ body.vscode-high-contrast .space-children { border-left: 1px dashed var(--vscode
   display: inline-grid; place-items: center; width: var(--chev); height: var(--chev); border-radius: var(--r-sm);
   color: var(--muted); transition: transform .12s ease;
 }
-.chev:hover { background: var(--vscode-toolbar-hoverBackground, var(--hover)); color: var(--fg); }
+/* The chevron isn't a button of its own: the whole heading is. So it gets no hover box (that read as a second
+   control); it brightens with the heading's own hover instead. */
+.space-head:hover .chev, .group:hover .chev, .others-label:hover .chev, .usage-label:hover .chev { color: var(--fg); }
 .chev.closed, .space:not(.open) > .space-head .chev { transform: rotate(-90deg); }
 .group .chev, .others-label .chev, .usage-label .chev { width: 16px; height: 16px; }
 .others-label .chev, .usage-label .chev { margin-left: -3px; }
