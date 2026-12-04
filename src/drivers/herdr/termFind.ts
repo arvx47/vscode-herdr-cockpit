@@ -92,6 +92,26 @@ export function layout(line: string, cols: number): { rows: number; at: (index: 
 }
 
 /** A pane's history as text, with the screen row each line starts on. */
+/**
+ * Which of a screen's rows continue the row above (a long line that wrapped), from the text `pane.selection.read`
+ * gives for those rows: one line per logical line, so each line's first row starts it and the rest continue it.
+ * Undefined when the lines don't fill exactly `rows` rows at `cols` columns: Herdr's pane has another size than our
+ * screen then, and its rows can't be matched to ours.
+ */
+export function wrappedRows(text: string, cols: number, rows: number): boolean[] | undefined {
+  const out: boolean[] = [];
+  for (const line of text.split('\n')) {
+    const n = layout(line, cols).rows;
+    for (let i = 0; i < n; i++) {
+      out.push(i > 0);
+    }
+  }
+  if (out.length !== rows) {
+    return undefined;
+  }
+  return out;
+}
+
 export class PaneText {
   readonly starts: number[] = [];
   readonly layouts: ReturnType<typeof layout>[] = [];

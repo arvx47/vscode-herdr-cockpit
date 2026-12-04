@@ -14,7 +14,8 @@ import * as vscode from 'vscode';
 import { EXTENSION_NAME, MESSAGE_PREFIX } from '../../util/brand';
 import { errorText } from '../../util/errors';
 import { HerdrStream, isTakenOver, StreamMode } from './herdrStream';
-import { FindController } from './termFindController';
+import { wrappedRows } from './termFind';
+import { FindController, PaneScroll } from './termFindController';
 import { InputToken, isDeleteKey, MOUSE_RESET, MousePresses, parseInput, POSTLUDE, PRELUDE, Screen, ScrollDir } from './termScreen';
 import { PaneTab, PtyOptions, TAB_ACTIONS, TabAction } from '../paneTab';
 
@@ -520,7 +521,7 @@ export class HerdrPty implements PaneTab {
       }
       this.logSelection(`copy key, ${text.length} characters`);
       if (text) {
-        this.copied(text);
+        void this.copyWhole(text);
       }
       return;
     }
@@ -679,8 +680,48 @@ export class HerdrPty implements PaneTab {
   /** A selection was finished (a drag, a double or triple click): copy it, unless herdr.copyOnSelect is off. */
   private selectionMade(text: string) {
     if (this.deps.copyOnSelect?.() ?? false) {
-      this.copied(text);
+      void this.copyWhole(text);
     }
+  }
+
+  /** Copy the selection with long lines whole (`wholeLines()`), else `text`, what the screen alone gave. */
+  private async copyWhole(text: string) {
+    let whole = text;
+    const screen = this.screen;
+    if (screen) {
+      const t = await this.wholeLines(screen);
+      if (t) {
+        whole = t;
+      }
+    }
+    this.copied(whole);
+  }
+
+  /**
+   * The selection's text with long lines whole. Herdr paints each row on its own, so our copy of the screen can't
+   * tell a line that wrapped from two lines, and copying put a line break at the end of every row. Herdr knows:
+   * its text of the visible rows has one line per logical line. Without an answer, or with a pane of another size,
+   * the screen's text as it is.
+   */
+  private async wholeLines(screen: Screen): Promise<string> {
+    if (this.deps.request && this.paneId && !this.ended) {
+      try {
+        const view = (await this.request<{ pane: { scroll?: PaneScroll } }>('pane.get', {}, 1000)).pane.scroll;
+        if (view && view.viewport_rows === screen.rows) {
+          const top = view.max_offset_from_bottom - view.offset_from_bottom;
+          const anchor = { row: top, col: 0 };
+          const cursor = { row: top + screen.rows - 1, col: screen.cols - 1 };
+          const r = await this.request<{ text: string }>('pane.selection.read', { anchor, cursor }, 1000);
+          const flags = wrappedRows(r.text, screen.cols, screen.rows);
+          if (flags) {
+            screen.markWrapped(flags);
+          }
+        }
+      } catch (e) {
+        this.logSelection(`copy: Herdr didn't say which lines wrap (${errorText(e)})`);
+      }
+    }
+    return screen.selectionText();
   }
 
   /** Copy to the clipboard and say so: a toast in the tab (like the Herdr TUI) and the status bar. */

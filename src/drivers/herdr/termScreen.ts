@@ -161,6 +161,11 @@ export class Screen {
   private offset = 0;
   /** The selected rows by content row, kept while they scroll out of view (at most KEPT_MAX). */
   private kept = new Map<number, KeptRow>();
+  /**
+   * Content rows Herdr says continue the row above (`markWrapped()`). Herdr paints every row on its own, so xterm's
+   * own `isWrapped` is never set on our copy of the screen.
+   */
+  private wraps = new Set<number>();
   /** A scroll sent to Herdr whose frame hasn't come: the rows before it, to see how far it moved. */
   private pending?: { dir: ScrollDir; lines: number; before: string[] };
   /** The view shows the live screen (not Herdr's scrollback), so the cursor is where the program put it. */
@@ -373,6 +378,7 @@ export class Screen {
     this.selecting = false;
     this.offset = 0;
     this.kept.clear();
+    this.wraps.clear();
     return rows;
   }
   private clamp(c: Cell): Cell {
@@ -424,7 +430,9 @@ export class Screen {
       if (!line) continue;
       const from = row === r.start.r ? r.start.x : 0;
       const to = row === r.end.r ? r.end.x + 1 : this.cols;
-      if (row > r.start.r && !line.wrapped) out += '\n';
+      if (row > r.start.r && !this.continues(row, line)) {
+        out += '\n';
+      }
       let seg: string;
       if (line.cells) {
         seg = line.cells.slice(from, to).join('');
@@ -432,9 +440,34 @@ export class Screen {
         seg = line.text.slice(from, to);
       }
       // Trailing spaces are padding, except before the continuation of a wrapped line.
-      out += row < r.end.r && this.kept.get(row + 1)?.wrapped ? seg : seg.replace(/[ \t]+$/, '');
+      const next = this.kept.get(row + 1);
+      if (row < r.end.r && next && this.continues(row + 1, next)) {
+        out += seg;
+      } else {
+        out += seg.replace(/[ \t]+$/, '');
+      }
     }
     return out;
+  }
+
+  /** Content row `row` continues the row above: xterm wrapped it, or Herdr said so. */
+  private continues(row: number, line: KeptRow): boolean {
+    return line.wrapped || this.wraps.has(row);
+  }
+
+  /**
+   * Which screen rows continue the row above (one flag per screen row, from Herdr: `wrappedRows()`), for the rows
+   * on screen now. Copying then joins a long line that wraps instead of breaking it at every row.
+   */
+  markWrapped(flags: boolean[]) {
+    for (let y = 0; y < this.rows && y < flags.length; y++) {
+      const r = y - this.offset;
+      if (flags[y]) {
+        this.wraps.add(r);
+      } else {
+        this.wraps.delete(r);
+      }
+    }
   }
 
   /**

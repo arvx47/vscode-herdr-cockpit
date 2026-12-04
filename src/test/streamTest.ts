@@ -6,6 +6,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { HerdrStream, isTakenOver } from '../drivers/herdr/herdrStream';
 import { InputToken, MOUSE_RESET, MousePresses, parseInput, Screen } from '../drivers/herdr/termScreen';
+import { wrappedRows } from '../drivers/herdr/termFind';
 
 (async () => {
   // ---------- input ----------
@@ -35,6 +36,24 @@ import { InputToken, MOUSE_RESET, MousePresses, parseInput, Screen } from '../dr
   assert.strictEqual(isStuck(release + press + release), false, 'a late release after the reset is ignored');
   assert.ok(MOUSE_RESET.indexOf('\x1b[?1002l') < MOUSE_RESET.indexOf('\x1b[?1002h') && MOUSE_RESET.includes('\x1b[?1002l'), 'off first, then on');
   console.log('✓ mouse: a press after a lost release resets reporting, once');
+
+  // ---------- copying lines Herdr painted row by row ----------
+  // Herdr paints every row on its own (a cursor move to each row's start), so xterm never marks a row as a long
+  // line's continuation: copying broke the line at every row until Herdr's text of the rows said which wrap.
+  const painted = new Screen(10, 4);
+  await painted.write('\x1b[1;1Hecho aaaaa\x1b[2;1Hbbbbbbbbbb\x1b[3;1Hcc\x1b[4;1H$ ');
+  painted.mouse({ x: 0, y: 0, release: false, motion: false }, 0);
+  painted.mouse({ x: 1, y: 2, release: false, motion: true }, 0);
+  painted.mouse({ x: 1, y: 2, release: true, motion: false }, 0);
+  assert.strictEqual(painted.selectionText(), 'echo aaaaa\nbbbbbbbbbb\ncc', 'painted rows alone: a break at every row');
+  const flags = wrappedRows('echo aaaaabbbbbbbbbbcc\n$', 10, 4);
+  assert.deepStrictEqual(flags, [false, true, true, false]);
+  painted.markWrapped(flags!);
+  assert.strictEqual(painted.selectionText(), 'echo aaaaabbbbbbbbbbcc', 'Herdr says the rows wrap: one line');
+  assert.strictEqual(wrappedRows('one\ntwo', 10, 4), undefined, 'fewer rows than the screen: another size, not used');
+  assert.strictEqual(wrappedRows('a\nb\nc\nd\ne', 10, 4), undefined, 'more rows than the screen: not used');
+  assert.deepStrictEqual(wrappedRows('界界界界界界', 10, 2), [false, true], 'wide characters wrap at their width');
+  console.log('✓ copy: a long line Herdr painted row by row comes out whole');
 
   // ---------- selection ----------
   const s = new Screen(20, 5);
